@@ -10053,7 +10053,7 @@
   var mapbox = document.getElementById("map");
   var loginForm = document.querySelector(".form--login");
   var logOutBtn = document.querySelector(".nav__el--logout");
-  var signUpBtn = document.querySelector(".nav__el--cta");
+  var signUpForm = document.querySelector(".form--signup");
   var userDataForm = document.querySelector(".form-user-data");
   var userPasswordForm = document.querySelector(".form-user-password");
   var bookBtn = document.getElementById("book-tour");
@@ -10070,8 +10070,8 @@
     });
   }
   if (logOutBtn) logOutBtn.addEventListener("click", logout);
-  if (signUpBtn)
-    signUpBtn.addEventListener("click", (e) => {
+  if (signUpForm) {
+    signUpForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const name = document.getElementById("name").value;
       const email = document.getElementById("email").value;
@@ -10079,6 +10079,7 @@
       const passwordConfirm = document.getElementById("passwordConfirm").value;
       signup(name, email, password, passwordConfirm);
     });
+  }
   if (userDataForm) {
     userDataForm.addEventListener("submit", (e) => {
       e.preventDefault();

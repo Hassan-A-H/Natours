@@ -21,6 +21,11 @@ const viewRouter = require("./routes/viewRoutes");
 
 // Start express app
 const app = express();
+
+if (process.env.RENDER) {
+  app.set("trust proxy", 1);
+}
+
 // app.use(cors());
 
 app.set("view engine", "pug");
@@ -128,6 +133,19 @@ app.use((req, res, next) => {
   // console.log(req.cookies);
   // console.log(req.headers);
   next();
+});
+
+app.use((req, res, next) => {
+  req.requsteTime = new Date().toISOString();
+  next();
+});
+
+// Health check for deployment verification
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    version: process.env.GIT_SHA || "dev",
+  });
 });
 
 // 3) Routes

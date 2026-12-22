@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - config.env
+    environment:
+      DATABASE: mongodb://mongo:27017/natours
+      NODE_ENV: production
+    depends_on:
+      - mongo
+  mongo:
+    image: mongo:5.0
+    volumes:
+      - natours-data:/data/db
+volumes:
+  natours-data:

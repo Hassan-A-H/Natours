@@ -9989,8 +9989,8 @@
         method: "GET",
         url: "/api/v1/users/logout"
       });
-      if (res.data.status = "success") {
-        location.reload(true);
+      if (res.data.status === "success") {
+        location.assign("/");
       }
     } catch (err) {
       console.log(err.response);

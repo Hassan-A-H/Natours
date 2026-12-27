@@ -6,6 +6,10 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const Email = require('../utils/email');
 
+// The public demo account is shared by all visitors, so it gets
+// special protection below: nobody may change or deactivate it
+const DEMO_ACCOUNT_EMAIL = 'demo@natours.dev';
+
 const signToken = id => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN
@@ -37,12 +41,13 @@ const createSendToken = (user, statusCode, res) => {
 };
 
 exports.signup = catchAsync(async (req, res, next) => {
+  // The role is assigned by the server (schema default 'user'),
+  // never taken from the request, so nobody can sign up as admin
   const newUser = await User.create({
     name: req.body.name,
     email: req.body.email,
     password: req.body.password,
-    passwordConfirm: req.body.passwordConfirm,
-    role: req.body.role
+    passwordConfirm: req.body.passwordConfirm
     // passwordChangedAt: req.body.passwordChangedAt
   });
 
@@ -160,6 +165,24 @@ exports.isLoggedIn = async (req, res, next) => {
   next();
 };
 
+// Guard for account-changing routes: the shared demo account
+// must stay usable for every visitor, so profile updates,
+// password changes and deactivation are refused for it
+exports.protectDemoAccount = (req, res, next) => {
+  //1) If the logged in user is the demo account, stop here
+  if (req.user && req.user.email === DEMO_ACCOUNT_EMAIL) {
+    return next(
+      new AppError(
+        'The shared demo account cannot be changed. Please create your own account to try this.',
+
+        403
+      )
+    );
+  }
+  //2) Every other account continues to the actual handler
+  next();
+};
+
 exports.restrictTo = (...roles) => {
   return (req, res, next) => {
     //roles = [admin, lead-guide]. role = user
@@ -174,6 +197,14 @@ exports.restrictTo = (...roles) => {
 };
 
 exports.forgotpassword = catchAsync(async (req, res, next) => {
+  // The demo account password is public and shared, so it
+  // must never be reset through the forgot-password flow
+  if (req.body.email === DEMO_ACCOUNT_EMAIL) {
+    return next(
+      new AppError('The shared demo account password cannot be reset.', 403)
+    );
+  }
+
   //1) Getting user based on POSTED email
   const user = await User.findOne({ email: req.body.email });
 

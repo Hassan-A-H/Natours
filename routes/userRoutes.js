@@ -14,15 +14,26 @@ router.patch('/resetpassword/:token', authController.resetPassword);
 // Protect all routes after this middleware
 router.use(authController.protect);
 
-router.patch('/updateMyPassword', authController.updatePassword);
+// protectDemoAccount runs first: the shared demo account
+// cannot change its password, profile or deactivate itself
+router.patch(
+  '/updateMyPassword',
+  authController.protectDemoAccount,
+  authController.updatePassword
+);
 router.get('/me', userController.getMe, userController.getUser);
 router.patch(
   '/updateMe',
+  authController.protectDemoAccount,
   userController.uploadUserPhoto,
   userController.resizeUserPhoto,
   userController.updateMe
 );
-router.delete('/deleteMe', userController.deleteMe);
+router.delete(
+  '/deleteMe',
+  authController.protectDemoAccount,
+  userController.deleteMe
+);
 
 router.use(authController.restrictTo('admin'));
 

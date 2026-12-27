@@ -1,14 +1,29 @@
 # Natours
 
-Natours is a tour booking app built with Node.js, Express and MongoDB. Travellers can compare trips, explore stops on a map, read reviews and start a test booking through Stripe Checkout. The same Express server renders the website with Pug and serves a REST API for tours, users, reviews and bookings.
+[![CI](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml)
+![Node.js 20](https://img.shields.io/badge/Node.js-20-31744b)
+![Mongoose 8](https://img.shields.io/badge/Mongoose-8-8b3030)
+![Stripe test mode](https://img.shields.io/badge/Stripe-test%20mode-5145bb)
 
-[Run locally](#run-locally) · [Try the API](#try-the-api) · [Architecture](#architecture) · [Development](#development) · [Roadmap](#roadmap) · [Changelog](#changelog)
+Natours helps travellers compare guided tours, explore stops on a map and try a booking with Stripe Checkout. One Express app serves both the website and a REST API for tours, users, reviews and bookings.
 
-![Natours catalogue showing The Sea Explorer, The Snow Adventurer and The Park Camper with prices, dates and ratings](docs/screenshots/tour-overview.png)
+[**Open the live demo**](https://natours-eehj.onrender.com/) · [Architecture](#architecture) · [Deployment](#deployment) · [Run locally](#run-locally) · [Docker](#quick-start-with-docker) · [API](#try-the-api) · [Development](#development) · [Tests](#automated-tests) · [Roadmap](#roadmap) · [Changelog](#changelog)
 
-> **Local demo · Stripe test mode only**
->
-> The app creates bookings from the browser's return URL. It does not yet verify payment on the server. Use sample data and test credentials only. See the [roadmap](#roadmap) before considering a public deployment.
+## Live demo
+
+[Sign in](https://natours-eehj.onrender.com/login) with the shared demo account. After a period of inactivity, the first request can take about a minute while the [Render service wakes up](https://render.com/docs/free).
+
+| Email | Password |
+| --- | --- |
+| `demo@natours.dev` | `demo1234` |
+
+1. Open [The Forest Hiker](https://natours-eehj.onrender.com/tour/the-forest-hiker) and explore the route, guides and reviews.
+2. Select **Book tour now!**. In Stripe test mode, use the [Visa test card](https://docs.stripe.com/testing) `4242 4242 4242 4242`, a future expiry date and any three-digit CVC.
+3. Return to [My Tours](https://natours-eehj.onrender.com/my-tours) to see the shared account's bookings.
+
+> **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. Leave its profile and password unchanged. The app records bookings on the browser's return from Checkout. A booking in this demo does not confirm that Stripe received payment.
+
+![Tour catalogue showing The Sea Explorer, The Snow Adventurer and The Park Camper with prices, dates and ratings](docs/screenshots/tour-overview.png)
 
 ## Features
 
@@ -21,64 +36,155 @@ Natours is a tour booking app built with Node.js, Express and MongoDB. Traveller
 | Bookings | Start a hosted Stripe Checkout session. Admins and lead guides can manage bookings through the API. |
 | Reporting | Summarize highly rated tours by difficulty or request a monthly departure plan for a given year. |
 
+## Technology stack
+
+| Layer | Tools |
+| --- | --- |
+| Website | Pug templates, CSS, browser JavaScript, Axios, Parcel and Mapbox GL JS |
+| Server | Node.js 20, Express 4, JWT authentication, bcrypt, Multer and Sharp |
+| Data | MongoDB, Mongoose 8 and MongoDB Atlas for the hosted demo |
+| Integrations | Stripe Checkout in test mode and Nodemailer with SMTP or SendGrid |
+| Delivery | Node.js test runner, GitHub Actions, Docker, GitHub Container Registry (GHCR) and Render |
+
+## Architecture
+
+A browser request to `/tour/the-forest-hiker` looks up a tour by slug and renders a Pug page. An API request to `/api/v1/tours/:id` looks up a tour by ID and returns JSON. Both paths use the same Mongoose models.
+
+```mermaid
+flowchart TD
+    Browser[Browser] -->|Page request| Pages[Express page routes]
+    Browser -->|API request| API[Express API routes]
+    Browser -->|Map tiles| Maps[Mapbox]
+    Pages --> Controllers[Controllers]
+    API --> Controllers
+    Controllers --> Models[Mongoose models]
+    Models --> DB[(MongoDB)]
+    Controllers -->|Create session| Stripe[Stripe Checkout]
+    Controllers -->|Account email| Mail[Nodemailer]
+```
+
+<details>
+<summary><strong>Where to find the code</strong></summary>
+
+| Location | Responsibility |
+| --- | --- |
+| [`server.js`](server.js) and [`app.js`](app.js) | Load configuration, connect to MongoDB, register middleware and mount routers. |
+| [`routes/`](routes/) | Match requests and apply authentication and role checks. |
+| [`controllers/`](controllers/) | Handle page rendering, API responses, uploads and checkout sessions. [Shared handlers](controllers/handlerFactory.js) cover common database operations. |
+| [`models/`](models/) | Define tours, users, reviews and bookings. Tours use a `2dsphere` index for location queries. Reviews and bookings each reference a tour and a user. |
+| [`views/`](views/) and [`public/`](public/) | Render Pug pages and emails. Parcel bundles browser code for forms, Axios requests, maps and checkout. Multer and Sharp process uploaded photos. |
+| [`utils/`](utils/) and [`dev-data/data/`](dev-data/data/) | Provide query helpers, error handling, email delivery, sample records and the importer. |
+
+</details>
+
+## Deployment
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs tests on pull requests and pushes to `master`. Only a successful test job on a push to `master` can start publishing and deployment. Merging a pull request into `master` triggers that push.
+
+```mermaid
+flowchart TD
+    PR[Pull request] --> Test[Install dependencies and run tests]
+    Push[Push to master] --> Test
+    Test -->|Failure| Stop[Stop the workflow]
+    Test -->|Pull request passes| Review[Report result on PR]
+    Test -->|Master passes| Build[Build Docker image]
+    Build --> GHCR[Publish to GHCR]
+    GHCR --> Hook[Deploy SHA tag to Render]
+    Hook --> Verify[Compare health version with commit SHA]
+```
+
+1. **Build and publish.** The [Dockerfile](Dockerfile) embeds the commit SHA in `GIT_SHA`. The workflow publishes `ghcr.io/hassan-a-h/natours` with both the commit SHA and `latest` tags.
+2. **Deploy.** The workflow supplies the SHA-tagged image to Render through the `RENDER_DEPLOY_HOOK` GitHub Actions secret.
+3. **Verify.** The job polls [`/health`](https://natours-eehj.onrender.com/health) up to 30 times, waiting 10 seconds between attempts. It fails if the reported version never matches the commit.
+
+For a separate deployment, store runtime secrets in Render and the deploy hook in GitHub Actions. Use a dedicated Atlas account scoped to the demo database.
+
+The [health endpoint](app.js) reports the running app version and returns `dev` by default locally. It does not check database connectivity. Open the catalogue separately to check that the app can load tour data. See [workflow runs](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml) for deployment history.
+
 ## Run locally
 
-The steps below use Bash, Git, [nvm](https://github.com/nvm-sh/nvm) and a running MongoDB instance. The repository pins Node.js 20 in [`.nvmrc`](.nvmrc). The local walkthrough was checked with Node.js 20.20.2, npm 10 and MongoDB 7.0.24.
-
-### 1. Install dependencies
+Use Bash, Git, sed and OpenSSL for the shared setup. Choose [Docker Compose](#quick-start-with-docker) or [Node.js and MongoDB](#run-with-nodejs). Run all commands from the repository root after cloning.
 
 ```bash
 git clone https://github.com/Hassan-A-H/Natours.git
 cd Natours
-nvm install
-nvm use
-npm ci
 ```
 
-If you already have a clone, enter its root directory and start with `nvm install`.
+### Create the configuration
 
-### 2. Configure a development database
-
-Both the server and the importer read `config.env` from the repository root. This command creates it only if it is missing. It generates a fresh JWT secret and assumes MongoDB is listening locally on port 27017.
+If you already have a clone, start here. The following command uses [`.env.example`](.env.example) to create a private `config.env` with a fresh JWT secret and a local development database. It leaves an existing file untouched.
 
 ```bash
 if [ ! -e config.env ]; then
   (
     umask 077
-    cat > config.env <<EOF
-NODE_ENV=development
-PORT=3000
-DATABASE=mongodb://127.0.0.1:27017/natours_dev
-JWT_SECRET=$(node -p "require('node:crypto').randomBytes(32).toString('hex')")
-JWT_EXPIRES_IN=7d
-JWT_COOKIE_EXPIRES_IN=7
-EOF
+    secret=$(openssl rand -hex 32) &&
+    sed -e "s/^JWT_SECRET=.*/JWT_SECRET=$secret/" \
+        -e 's|^DATABASE=.*|DATABASE=mongodb://127.0.0.1:27017/natours_dev|' \
+        .env.example > config.env
   )
 fi
 ```
 
-**Using MongoDB Atlas?** Replace the `DATABASE` line with your Atlas connection string and add `DATABASE_PASSWORD`. Keep the literal `<PASSWORD>` marker in the URI. [The server](server.js) replaces it at startup. Use a separate development database and a URI-encoded password.
+Check the values before importing. Keep `PORT=3000` for the examples below. Never commit `config.env`. The template contains placeholders for optional services.
+
+A fresh import creates **9 tours, 21 users and 60 reviews**. The 21 users include 20 sample accounts and the shared demo user. The [importer](dev-data/data/import-dev-data.js) replaces the passwords of seeded privileged accounts with a random password. Run the import only once per empty development database.
+
+### Quick start with Docker
+
+With Docker Engine and Compose v2 installed, start the services and wait for the database connection message.
+
+```bash
+docker compose up --build -d
+docker compose logs -f app
+```
+
+Press **Ctrl+C** to exit the log viewer. The services continue running. For a new, empty volume, load the sample data inside the app container.
+
+```bash
+docker compose exec app node dev-data/data/import-dev-data.js --import
+curl -fsS http://localhost:3000/health
+```
+
+Open [the catalogue](http://localhost:3000/). The [Compose file](compose.yaml) builds from local source, sets `NODE_ENV=production` and overrides `DATABASE` with `mongodb://mongo:27017/natours`. The MongoDB 5.0 container keeps its data in a named volume. It is separate from MongoDB running on your host.
+
+```bash
+docker compose down
+```
+
+This stops the stack and keeps the data. Use `docker compose up -d` to restart it. Skip the import when reusing the volume.
+
+### Run with Node.js
+
+Use [nvm](https://github.com/nvm-sh/nvm) to select the version in [`.nvmrc`](.nvmrc). Start a local MongoDB instance on port 27017 or configure a separate Atlas development database. This path was checked with Node.js 20.20.2, npm 10 and MongoDB 7.0.24.
+
+```bash
+nvm install
+nvm use
+npm ci
+npm test
+```
+
+**Optional Atlas configuration.** In `config.env`, replace the database settings below with your own values. Keep the literal `<PASSWORD>` marker in the URI. [The server](server.js) and importer substitute the URI-encoded password.
 
 ```dotenv
 DATABASE=mongodb+srv://YOUR_USER:<PASSWORD>@YOUR_CLUSTER/natours_dev?retryWrites=true&w=majority
 DATABASE_PASSWORD=YOUR_ENCODED_PASSWORD
 ```
 
-Keep `config.env` private. The repository ignores `*.env`. The JWT lifetime accepts a duration such as `7d`, while the cookie lifetime uses a number of days.
-
-### 3. Import sample data and start the app
-
-Check that `DATABASE` points to an **empty development database**. Run the import once. It inserts 9 tours, 20 users and 60 reviews. Repeating the import can cause duplicate key errors.
+After confirming `DATABASE` points to an **empty development database**, run the importer once.
 
 ```bash
 node dev-data/data/import-dev-data.js --import
-npm run build:js
+```
+
+Start the server and open [The Forest Hiker](http://localhost:3000/tour/the-forest-hiker). Use the demo account above to sign in without configuring email. The tour dates in the sample data are historical.
+
+```bash
 npm start
 ```
 
-Wait for the database connection message, then open [the catalogue](http://localhost:3000/) or [The Forest Hiker](http://localhost:3000/tour/the-forest-hiker). The sample dates are historical. The repository includes a browser bundle, so rebuilding is optional until you change the client code.
-
-### 4. Enable optional services
+### Optional services
 
 Browsing tours and querying the public API work without email or Stripe credentials. Restart the server after changing `config.env`.
 
@@ -88,6 +194,8 @@ Browsing tours and querying the public API work without email or Stripe credenti
 | Production email | The production transport reads a SendGrid API key from `SENDGRID_PASSWORD` and uses `EMAIL_FROM` as the sender. |
 | Mapbox | The browser reads a public token in [`public/js/mapbox.js`](public/js/mapbox.js). To use your own, update `mapboxgl.accessToken` and run `npm run build:js`. |
 | Stripe | Set `STRIPE_SECRET_KEY` to a test secret on the server. Sign in, open a tour and choose **Book tour now!** The browser follows the session URL returned by the API. |
+
+Compose uses the production email transport. For local signup with a test SMTP inbox, use the Node.js path with `NODE_ENV=development`. Never use live Stripe credentials for this demo.
 
 ## Try the API
 
@@ -112,10 +220,9 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/users/me
 ```
 
 <details>
-<summary><strong>Full route reference and access rules</strong></summary>
+<summary><strong>API routes and access rules</strong></summary>
 
-
-All paths below start with `/api/v1`. Protected routes accept the `jwt` cookie or an `Authorization: Bearer <token>` header. The API rate limit is 100 requests per IP address per hour.
+The health endpoint is at `GET /health`. All paths in this table start with `/api/v1`. Protected routes accept the `jwt` cookie or an `Authorization: Bearer <token>` header. The API rate limit is 100 requests per IP address per hour.
 
 | Method | Path | Access |
 | --- | --- | --- |
@@ -141,23 +248,12 @@ Use `latitude,longitude` in the URL and `mi` or `km` for distance. MongoDB store
 
 </details>
 
-## Architecture
-
-[Express](app.js) handles two kinds of requests. A page request such as `GET /tour/the-forest-hiker` loads a tour by slug and renders HTML. An API request such as `GET /api/v1/tours/:id` loads a tour by ID and returns JSON. Both use the same Mongoose models.
-
-| Location | Responsibility |
-| --- | --- |
-| [`server.js`](server.js) and [`app.js`](app.js) | Load configuration, connect to MongoDB, register middleware and mount routers. |
-| [`routes/`](routes/) | Match requests and apply authentication and role checks. |
-| [`controllers/`](controllers/) | Handle page rendering, API responses, uploads and checkout sessions. [Shared handlers](controllers/handlerFactory.js) cover common database operations. |
-| [`models/`](models/) | Define tours, users, reviews and bookings. Tours use a `2dsphere` index for location queries. Reviews and bookings each reference a tour and a user. |
-| [`views/`](views/) and [`public/`](public/) | Render Pug pages and emails. Parcel bundles browser code for forms, Axios requests, maps and checkout. Multer and Sharp process uploaded photos. |
-| [`utils/`](utils/) and [`dev-data/data/`](dev-data/data/) | Provide query helpers, error handling, email delivery, sample records and the importer. |
-
 ## Development
 
 | Command | Purpose |
 | --- | --- |
+| `npm test` | Run the three automated checks without a database. |
+| `docker compose up --build` | Build and run the local app and MongoDB in the foreground. |
 | `npm start` | Run the Express server with Node.js. |
 | `npm run watch:js` | Rebuild browser JavaScript as files change. Run in a second terminal. |
 | `npm run build:js` | Build the browser bundle once from [`public/js/index.js`](public/js/index.js). |
@@ -167,9 +263,23 @@ Use `latitude,longitude` in the URL and `mi` or `km` for distance. MongoDB store
 
 The project does not declare `nodemon` or `ndb` as dependencies. On Node.js 20, `node --watch server.js` is another way to restart the server on changes.
 
+The Docker build copies the browser bundle from the working tree. After changing browser source, run `npm run build:js` before rebuilding the image and review the generated bundle in your diff.
+
+### Automated tests
+
+Run `npm test` after `npm ci`. The [test suite](tests/app.test.js) starts Express on a temporary port without connecting to MongoDB.
+
+| Request | Expected result |
+| --- | --- |
+| `GET /health` | HTTP 200 and `status: "ok"` |
+| `GET /this-route-does-not-exist` | HTTP 404 |
+| `GET /api/v1/users/me` without credentials | HTTP 401 |
+
+The workflow checks the deployed SHA separately. The test suite does not yet exercise a database, review ownership or successful payment confirmation.
+
 ### Manual checks
 
-There is no `npm test` script yet. After a change, run the API examples above and check the affected flow.
+After a change, run the [API examples](#try-the-api) and check the affected flow locally.
 
 - **Catalogue** — A fresh import shows nine cards. Open **Details** and check the itinerary, reviews and map.
 - **Account** — With a test SMTP inbox, register at `/signup`, check the welcome message, then open `/me` and `/my-tours`. Log out and sign back in.
@@ -184,19 +294,45 @@ There is no `npm test` script yet. After a change, run the API examples above an
 | Signup reports an email error | The account may already exist because it is saved before email delivery. Check the SMTP settings, restart the app and try logging in. |
 | Browser still shows old behaviour | Rebuild the bundle and reload the page. Edit source modules in `public/js/` instead of editing `bundle.js` directly. |
 
+## Known limitations
+
+- The public demo uses a shared account and sample data. Keep personal information out of it.
+- A browser redirect currently creates the booking. Server-side payment verification is still pending.
+- The deployment check identifies the active release. Database readiness and end-to-end booking remain separate checks.
+
 ## Roadmap
 
-The following items remain open before a public launch.
+### Public demo safeguards
 
-- [ ] Verify payment using signed Stripe webhook events and prevent duplicate bookings.
-- [ ] Assign signup roles on the server and enforce review ownership on writes.
-- [ ] Align the password reset email with the reset route and return a consistent 401 for invalid session cookies.
-- [ ] Add automated tests for access rules, review ratings and booking confirmation. Run them in CI.
-- [ ] Upgrade the runtime, Parcel and other older dependencies, then repeat the setup and browser checks.
+- [ ] Assign ordinary user roles on the server during signup and test the rule.
+- [ ] Protect the shared account from profile changes, password resets and deactivation.
+- [ ] Enforce review ownership for edits and deletions, with explicit administrator permissions.
+
+### Before accepting real bookings
+
+- [ ] Verify signed Stripe webhook events and create each paid booking only once.
+- [ ] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
+- [ ] Align the password reset email with its route and test invalid sessions in development and production.
+- [ ] Add a database readiness check alongside the version endpoint.
+- [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
 
 ## Changelog
 
-<!-- Add the newest dated section here. Link each user-visible change to its commit or pull request. Update setup, API examples, the screenshot and the roadmap when affected. -->
+<!-- Keep the newest entry first. Link changes to their commit or PR. Refresh setup, API examples and screenshots when their behaviour changes. -->
+
+### 2026-12-27
+
+- [Automated Render deployment](https://github.com/Hassan-A-H/Natours/commit/32efb303d6e19c1e6ce553944c75ceb14ec683b7) and added live version verification for the [hosted demo](https://natours-eehj.onrender.com/).
+- [Completed the Mongoose 5 to 8 migration](https://github.com/Hassan-A-H/Natours/commit/7687344334cd23cc9767b279996fd4d9bafd5e9c) and [fixed the importer](https://github.com/Hassan-A-H/Natours/commit/29b3a12de6e9a8ca3f4c77fa9011a26c923bdcbb) to avoid hashing fixture passwords twice, lock privileged seed accounts and create the demo user.
+- Fixed [production error handling and logout navigation](https://github.com/Hassan-A-H/Natours/commit/85fc9129daae682c3b7ef333812d4446a4637f4f) and [reviewer names](https://github.com/Hassan-A-H/Natours/commit/a10983853073535287d058033ed29e3d3846e493) on tour pages.
+
+### 2026-12-22 to 2026-12-24
+
+- Added [Docker Compose](https://github.com/Hassan-A-H/Natours/commit/b43d50e1446cce1e5e347eebea3dbb4adeaef5ec), [API smoke tests](https://github.com/Hassan-A-H/Natours/commit/7d127322c8d7dd00eb9e1f0c3567b0f110fd6dde), [GitHub Actions](https://github.com/Hassan-A-H/Natours/commit/f47083ac5b83831cddebb41cad73b79d9b7cc119) and [container publishing](https://github.com/Hassan-A-H/Natours/commit/cc1a104ac78a6c7c7adcadb416d012a5dd6d052c).
+
+### 2026-12-21
+
+- Added the [environment template and health endpoint](https://github.com/Hassan-A-H/Natours/commit/ae66e22d5375a72008183c0588516b791ed9cc66) and [improved navigation on narrow screens](https://github.com/Hassan-A-H/Natours/commit/bd37fa15271a4953ca6739c4ae94362a0fc1c0ed).
 
 ### 2026-12-20
 

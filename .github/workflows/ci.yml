@@ -44,3 +44,43 @@ jobs:
             ghcr.io/hassan-a-h/natours:${{ github.sha }}
           build-args: |
             GIT_SHA=${{ github.sha }}
+  deploy:
+    needs: publish
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render deploy
+
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+
+        run: curl -fsS "$RENDER_DEPLOY_HOOK&imgURL=ghcr.io/hassan-a-h/natours:${{ github.sha }}"
+
+      - name: Verify new version is live
+
+        run: |
+
+          for i in $(seq 1 30); do
+
+            version=$(curl -fsS https://natours-eehj.onrender.com/health | jq -r .version || true)
+
+            echo "Attempt $i: live version is $version"
+
+            if [ "$version" = "${{ github.sha }}" ]; then
+
+              echo "New version is live."
+
+              exit 0
+
+            fi
+
+            sleep 10
+
+          done
+
+          echo "New version did not go live in time."
+
+          exit 1

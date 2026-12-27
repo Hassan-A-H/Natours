@@ -1,4 +1,6 @@
 const fs = require('fs');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const Tour = require('../../models/tourModel');
@@ -27,9 +29,42 @@ const reviews = JSON.parse(
 const importData = async () => {
   try {
     await Tour.create(tours);
-    await User.create(users, { validateBeforeSave: false });
+
+    // Write through the native driver: no validation, no save hooks,
+    // so the already-hashed passwords are stored exactly as they are.
+    // _id strings must become real ObjectIds so populate() can match them.
+    await User.collection.insertMany(
+      users.map(user => ({
+        ...user,
+        _id: new mongoose.Types.ObjectId(user._id)
+      }))
+    ); 
+
+    // Lock admin/guide accounts: seeded password is well known,
+    // so replace it with a random unknown one
+    const lockedPassword = await bcrypt.hash(
+      crypto.randomBytes(32).toString('hex'),
+      12
+    );
+    await User.updateMany(
+      { role: { $ne: 'user' } },
+      { password: lockedPassword }
+    );
+
+    // Public demo account, created normally so the
+    // pre-save hook hashes its password exactly once
+    await User.create({
+      name: 'Demo User',
+      email: 'demo@natours.dev',
+      password: 'demo1234',
+      passwordConfirm: 'demo1234',
+      role: 'user',
+      photo: 'default.jpg'
+    });
+
     await Review.create(reviews);
-    // console.log('Data successfully imported!');
+
+    console.log('Data successfully imported!');
   } catch (err) {
     console.log(err);
   }
@@ -42,9 +77,9 @@ const deleteData = async () => {
     await Tour.deleteMany();
     await User.deleteMany();
     await Review.deleteMany();
-    // console.log('Data successfully deleted!');
+    console.log('Data successfully deleted!');
   } catch (err) {
-    // console.log(err);
+    console.log(err);
   }
   process.exit();
 };

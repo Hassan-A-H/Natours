@@ -87,3 +87,46 @@ test('normal account passes the demo guard', () => {
   });
   assert.strictEqual(passedError, undefined);
 });
+
+test('demo password recovery is blocked for any email casing', async () => {
+  // The guard must see through uppercase/space variations,
+  // because the database stores emails lowercase
+
+  const req = { body: { email: '  DEMO@NATOURS.DEV  ' } };
+  let passedError;
+  await authController.forgotpassword(req, {}, err => {
+    passedError = err;
+  });
+  assert.ok(passedError);
+  assert.strictEqual(passedError.statusCode, 403);
+});
+
+test('demo password reset completion is blocked', async () => {
+  // Even if a reset token exists, saving a new password
+  // for the demo account must be refused
+
+  const originalFindOne = User.findOne;
+  let saved = false;
+  User.findOne = async () => ({
+    email: 'demo@natours.dev',
+    save: async () => {
+      saved = true;
+    }
+  });
+
+  try {
+    const req = {
+      params: { token: 'any-token' },
+      body: { password: 'newpassword123', passwordConfirm: 'newpassword123' }
+    };
+    let passedError;
+    await authController.resetPassword(req, {}, err => {
+      passedError = err;
+    });
+    assert.ok(passedError);
+    assert.strictEqual(passedError.statusCode, 403);
+    assert.strictEqual(saved, false);
+  } finally {
+    User.findOne = originalFindOne;
+  }
+});

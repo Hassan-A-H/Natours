@@ -197,16 +197,24 @@ exports.restrictTo = (...roles) => {
 };
 
 exports.forgotpassword = catchAsync(async (req, res, next) => {
+  // Normalize the email the same way the schema stores it
+  // (trimmed and lowercase), so the demo-account check
+  // cannot be bypassed with different casing or spaces
+  const email =
+    typeof req.body.email === 'string'
+      ? req.body.email.trim().toLowerCase()
+      : '';
+
   // The demo account password is public and shared, so it
   // must never be reset through the forgot-password flow
-  if (req.body.email === DEMO_ACCOUNT_EMAIL) {
+  if (email === DEMO_ACCOUNT_EMAIL) {
     return next(
       new AppError('The shared demo account password cannot be reset.', 403)
     );
   }
 
   //1) Getting user based on POSTED email
-  const user = await User.findOne({ email: req.body.email });
+  const user = await User.findOne({ email });
 
   if (!user) {
     return next(new AppError('There is no user with that email address', 404));
@@ -267,6 +275,15 @@ exports.resetPassword = catchAsync(async (req, res, next) => {
 
   if (!user) {
     return next(new AppError('Token is invalid or has expired', 400));
+  }
+
+  // Even with a valid token, the shared demo account
+  // password must never be changed
+
+  if (user.email === DEMO_ACCOUNT_EMAIL) {
+    return next(
+      new AppError('The shared demo account password cannot be reset.', 403)
+    );
   }
 
   user.password = req.body.password;

@@ -18,6 +18,7 @@ router.get('/me', authController.protect, viewsController.getAccount);
 router.post(
   '/submit-user-data',
   authController.protect,
+  authController.protectDemoAccount,
   viewsController.updateUserData
 );
 router.get('/my-tours', authController.protect, viewsController.getMyTours);

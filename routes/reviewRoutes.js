@@ -4,10 +4,6 @@ const authController = require('../controllers/authController');
 
 const router = express.Router({ mergeParams: true });
 
-//POST tour/244dasdg222/reviews
-//GET tour/244dasdg222/reviews
-//POST tour/reviews
-
 router.use(authController.protect);
 
 router
@@ -15,7 +11,6 @@ router
   .get(reviewController.getAllReviews)
   .post(
     authController.restrictTo('user'),
-    reviewController.setTourUserId,
     reviewController.createReview
   );
 

@@ -21,7 +21,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 2. Select **Book tour now!**. In Stripe test mode, use the [Visa test card](https://docs.stripe.com/testing) `4242 4242 4242 4242`, a future expiry date and any three-digit CVC.
 3. Return to [My Tours](https://natours-eehj.onrender.com/my-tours) to see the shared account's bookings.
 
-> **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. Leave its profile and password unchanged. The app records bookings on the browser's return from Checkout. A booking in this demo does not confirm that Stripe received payment.
+> **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. The app blocks changes to the demo profile and password, password recovery and account deactivation. The app records bookings on the browser's return from Checkout. A booking in this demo does not confirm that Stripe received payment.
 
 ![Tour catalogue showing The Sea Explorer, The Snow Adventurer and The Park Camper with prices, dates and ratings](docs/screenshots/tour-overview.png)
 
@@ -32,7 +32,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 | Tour catalogue | Compare price, difficulty, group size and duration. Open a tour to see its itinerary, guides, photos, reviews and Mapbox markers. |
 | Search API | Filter and sort tours, select fields, paginate results and find starting points within a radius. |
 | Accounts | Sign up, log in, change a password, update a profile photo and view booked tours at `/my-tours`. |
-| Reviews | Submit a rating and review through the API. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
+| Reviews | Signed-in users can review a tour. Only the author or an admin can edit or remove a review. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
 | Bookings | Start a hosted Stripe Checkout session. Admins and lead guides can manage bookings through the API. |
 | Reporting | Summarize highly rated tours by difficulty or request a monthly departure plan for a given year. |
 
@@ -235,7 +235,7 @@ The health endpoint is at `GET /health`. All paths in this table start with `/ap
 | PATCH | `/users/updateMe`, `/users/updateMyPassword` | Signed in |
 | DELETE | `/users/deleteMe` | Signed in, deactivates the account |
 | POST | `/tours/:tourId/reviews` or `/reviews` | User |
-| PATCH, DELETE | `/reviews/:id` | User or admin |
+| PATCH, DELETE | `/reviews/:id` or `/tours/:tourId/reviews/:id` | Author or admin. Edit only `review` and `rating`. A missing or unauthorized review returns 404. |
 | GET | `/bookings/checkout-session/:tourId` | Signed in |
 | GET | `/tours/monthly-plan/:year` | Guide, lead guide or admin |
 | POST | `/tours`, `/bookings` | Lead guide or admin |
@@ -252,7 +252,7 @@ Use `latitude,longitude` in the URL and `mi` or `km` for distance. MongoDB store
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run the three automated checks without a database. |
+| `npm test` | Run smoke and authentication tests. Set `TEST_MONGO_PORT` for integration tests. |
 | `docker compose up --build` | Build and run the local app and MongoDB in the foreground. |
 | `npm start` | Run the Express server with Node.js. |
 | `npm run watch:js` | Rebuild browser JavaScript as files change. Run in a second terminal. |
@@ -275,7 +275,17 @@ Run `npm test` after `npm ci`. The [test suite](tests/app.test.js) starts Expres
 | `GET /this-route-does-not-exist` | HTTP 404 |
 | `GET /api/v1/users/me` without credentials | HTTP 401 |
 
-The workflow checks the deployed SHA separately. The test suite does not yet exercise a database, review ownership or successful payment confirmation.
+[Authentication tests](tests/auth.test.js) check server-assigned roles and the shared account restrictions. [Review tests](tests/reviews.test.js) cover two users, admin moderation, nested routes and rating updates.
+
+GitHub Actions starts MongoDB 7 for the integration tests. For the same checks locally, use a disposable MongoDB instance on a free port.
+
+```bash
+docker run --rm -d --name natours-mongo-test -p 127.0.0.1:27195:27017 mongo:7
+TEST_MONGO_PORT=27195 npm test
+docker stop natours-mongo-test
+```
+
+With the port set, each integration test file creates and drops its own randomly named database on loopback. The helper ignores `config.env` and `DATABASE`. Without a port, Node reports those tests as skipped.
 
 ### Manual checks
 
@@ -304,9 +314,9 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 ### Public demo safeguards
 
-- [ ] Assign ordinary user roles on the server during signup and test the rule.
-- [ ] Protect the shared account from profile changes, password resets and deactivation.
-- [ ] Enforce review ownership for edits and deletions, with explicit administrator permissions.
+- [x] Assign ordinary user roles on the server during signup and test the rule.
+- [x] Protect the shared account from profile changes, password resets and deactivation.
+- [x] Enforce review ownership for edits and deletions, with explicit administrator permissions.
 
 ### Before accepting real bookings
 
@@ -319,6 +329,11 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 ## Changelog
 
 <!-- Keep the newest entry first. Link changes to their commit or PR. Refresh setup, API examples and screenshots when their behaviour changes. -->
+
+### 2026-12-28
+
+- [Protected signup and the public demo account](https://github.com/Hassan-A-H/Natours/pull/3).
+- Restricted review changes to authors and admins and added database-backed checks to CI.
 
 ### 2026-12-27
 

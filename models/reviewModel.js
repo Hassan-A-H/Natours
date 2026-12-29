@@ -14,17 +14,17 @@ const reviewSchema = new mongoose.Schema(
     },
     createdAt: {
       type: Date,
-      default: Date.now()
+      default: Date.now
     },
     user: {
       type: mongoose.Schema.ObjectId,
       ref: 'User',
-      required: [true, 'Review must belong to a tour']
+      required: [true, 'Review must belong to a user']
     },
     tour: {
       type: mongoose.Schema.ObjectId,
       ref: 'Tour',
-      required: [true, 'Review must belong to a user']
+      required: [true, 'Review must belong to a tour']
     }
   },
   {
@@ -81,22 +81,14 @@ reviewSchema.statics.calcAverageRatings = async function(tourId) {
   }
 };
 
-reviewSchema.post('save', function() {
-  this.constructor.calcAverageRatings(this.tour);
-});
+async function refreshTour(review) {
+  // A scoped write can legitimately match no document.
+  if (review) await review.constructor.calcAverageRatings(review.tour);
+}
 
-// findByIdAndUpdate
-// findByIdAndDelete
-
-reviewSchema.pre(/^findOneAnd/, async function(next) {
-  this.r = await this.findOne();
-  // console.log(this.r);
-  next();
-});
-
-reviewSchema.post(/^findOneAnd/, async function(next) {
-  this.r.constructor.calcAverageRatings(this.r.tour);
-});
+reviewSchema.post('save', refreshTour);
+reviewSchema.post('findOneAndUpdate', refreshTour);
+reviewSchema.post('findOneAndDelete', refreshTour);
 
 const Review = mongoose.model('Review', reviewSchema);
 

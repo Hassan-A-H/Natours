@@ -31,7 +31,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 | --- | --- |
 | Tour catalogue | Compare price, difficulty, group size and duration. Open a tour to see its itinerary, guides, photos, reviews and Mapbox markers. |
 | Search API | Filter and sort tours, select fields, paginate results and find starting points within a radius. |
-| Accounts | Sign up, log in, change a password, update a profile photo and view booked tours at `/my-tours`. |
+| Accounts | Sign up, log in, change or reset a password, update a profile photo and view booked tours at `/my-tours`. |
 | Reviews | Signed-in users can review a tour. Only the author or an admin can edit or remove a review. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
 | Bookings | Start a hosted Stripe Checkout session. Admins and lead guides can manage bookings through the API. |
 | Reporting | Summarize highly rated tours by difficulty or request a monthly departure plan for a given year. |
@@ -190,6 +190,7 @@ Browsing tours and querying the public API work without email or Stripe credenti
 
 | Service | Configuration |
 | --- | --- |
+| Public origin | Set `APP_URL` to the site origin, such as `http://localhost:3000` locally or `https://natours-eehj.onrender.com` on Render. In production, the app can also use `RENDER_EXTERNAL_URL` if `APP_URL` is unset. |
 | Development email | Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` and `EMAIL_FROM` for a test SMTP inbox. Signup sends a welcome email before it returns the login token. |
 | Production email | The production transport reads a SendGrid API key from `SENDGRID_PASSWORD` and uses `EMAIL_FROM` as the sender. |
 | Mapbox | The browser reads a public token in [`public/js/mapbox.js`](public/js/mapbox.js). To use your own, update `mapboxgl.accessToken` and run `npm run build:js`. |
@@ -229,7 +230,7 @@ The health endpoint is at `GET /health`. All paths in this table start with `/ap
 | GET | `/tours`, `/tours/:id`, `/tours/top-5-cheap`, `/tours/tour-stats` | Public |
 | GET | `/tours/tours-within/:distance/center/:latlng/unit/:unit`, `/tours/distance/:latlng/unit/:unit` | Public |
 | POST | `/users/signup`, `/users/login`, `/users/forgotpassword` | Public |
-| PATCH | `/users/resetpassword/:token` | Valid reset token |
+| PATCH | `/users/resetpassword` or `/users/resetpassword/:token` | Send `password` and `passwordConfirm` with a valid `token` in the body or legacy path. |
 | GET | `/users/logout` | Public, signs the user out |
 | GET | `/users/me`, `/reviews`, `/reviews/:id`, `/tours/:tourId/reviews` | Signed in |
 | PATCH | `/users/updateMe`, `/users/updateMyPassword` | Signed in |
@@ -293,6 +294,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - **Catalogue** — A fresh import shows nine cards. Open **Details** and check the itinerary, reviews and map.
 - **Account** — With a test SMTP inbox, register at `/signup`, check the welcome message, then open `/me` and `/my-tours`. Log out and sign back in.
+- **Recovery** — From `/login`, select **Forgot your password?** for a personal test account. Follow the link within 10 minutes, change the password and sign in again. Reusing the link should fail. The [automated flow](tests/recovery.test.js) captures the email locally.
 - **Checkout** — With a test key, open a tour and start checkout. Cancelling should return to that tour. After a successful test checkout, check `/my-tours`.
 
 ### Troubleshooting
@@ -322,7 +324,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - [ ] Verify signed Stripe webhook events and create each paid booking only once.
 - [ ] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
-- [ ] Align the password reset email with its route and test invalid sessions in development and production.
+- [x] Align the password reset email with its route and test invalid sessions in development and production.
 - [ ] Add a database readiness check alongside the version endpoint.
 - [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
 
@@ -334,6 +336,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - [Protected signup and the public demo account](https://github.com/Hassan-A-H/Natours/pull/3).
 - Restricted review changes to authors and admins and added database-backed checks to CI.
+- Added a password recovery form and single-use email links. Invalid sessions now return HTTP 401 in both environments.
 
 ### 2026-12-27
 

@@ -5,6 +5,7 @@ const User = require('../models/userModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const Email = require('../utils/email');
+const appOrigin = require('../utils/appOrigin');
 
 // The public demo account is shared by all visitors, so it gets
 // special protection below: nobody may change or deactivate it
@@ -30,6 +31,9 @@ const createSendToken = (user, statusCode, res) => {
   res.cookie('jwt', token, cookieOptions);
 
   user.password = undefined;
+  // Never send reset-token data back in an API response
+  user.passwordResetToken = undefined;
+  user.passwordResetExpires = undefined;
 
   res.status(statusCode).json({
     status: 'success',
@@ -102,7 +106,17 @@ exports.protect = catchAsync(async (req, res, next) => {
     );
   }
   //2) Verification token
-  const decoded = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
+  let decoded;
+  try {
+    decoded = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
+  } catch (err) {
+    if (err instanceof jwt.JsonWebTokenError) {
+      return next(
+        new AppError('Invalid or expired session. Please log in again.', 401)
+      );
+    }
+    throw err;
+  }
   // console.log(decoded);
 
   //3) If the user still exists
@@ -213,65 +227,72 @@ exports.forgotpassword = catchAsync(async (req, res, next) => {
     );
   }
 
-  //1) Getting user based on POSTED email
+  // 1) Always answer with the same message, whether the
+  //    address has an account or not, so nobody can use
+  //    this endpoint to discover which emails are registered
+  const response = {
+    status: 'success',
+    message:
+      'If this address has an account, check your inbox for a reset link.'
+  };
+
+  // 2) Build the link from our configured public origin,
+  //    never from request headers, which an attacker could
+  //    fake to send victims a reset link to their own site
+  const origin = appOrigin();
+
+  // 3) Getting user based on POSTED email
   const user = await User.findOne({ email });
+  if (!user) return res.status(200).json(response);
 
-  if (!user) {
-    return next(new AppError('There is no user with that email address', 404));
-  }
-
-  //2) Generate random reset token
-
+  // 4) Generate random reset token. Only its hash is saved
+  //    in the database (see userModel), so a database leak
+  //    does not hand out working reset links
   const resetToken = user.createResetPasswordToken();
   await user.save({ validateBeforeSave: false });
 
-  //3) Send it to user's email
-  const resetURL = `${req.protocol}://${req.get(
-    'host'
-  )}/api/v1/users/${resetToken}`;
-
-  // const message = `Forgot your password? Submit a patch request with your new password and passwordConfirm to ${resetURL}.\nif you did not forget your password, Please ignore this email`;
-
+  // 5) Send the token to the user's email. The link opens
+  //    our reset page, and the token sits after the '#'
+  //    (the fragment): browsers never send the fragment to
+  //    the server, so the token stays out of server logs
   try {
-    // await sendEmail({
-    //   email: user.email,
-    //   subject: 'Your password reset token ( valid for 10 min )',
-    //   message
-    // });
-
-    await new Email(user, resetURL).sendPasswordReset();
-
-    res.status(200).json({
-      status: 'success',
-      message: 'token sent to email!'
-    });
+    await new Email(
+      user,
+      `${origin}/reset-password#${resetToken}`
+    ).sendPasswordReset();
   } catch (err) {
-    user.passwordResetToken = undefined;
-    user.passwordResetExpires = undefined;
-    await user.save({ validateBeforeSave: false });
-
-    return next(
-      new AppError(
-        'There was an error sending the email. Try again later!',
-        500
-      )
+    // If sending fails, remove the token again, but only
+    // the exact token this request created, so a newer
+    // reset request is never invalidated by our cleanup.
+    // The user still gets the same neutral response
+    await User.updateOne(
+      { _id: user._id, passwordResetToken: user.passwordResetToken },
+      { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } }
     );
+    console.error('Password reset email delivery failed.');
   }
+  res.status(200).json(response);
 });
 
 exports.resetPassword = catchAsync(async (req, res, next) => {
-  //1) Get the user based on th token
+  // 1) Get the token. The reset page sends it in the
+  //    request body; the URL parameter stays supported
+  //    for links that were already emailed
+  const token = req.params.token || req.body.token;
+  if (typeof token !== 'string' || !token) {
+    return next(new AppError('Token is invalid or has expired', 400));
+  }
   const hashedToken = crypto
     .createHash('sha256')
-    .update(req.params.token)
+    .update(token)
     .digest('hex');
 
+  // 2) Get the user based on the hashed token, only
+  //    while the token has not expired yet
   const user = await User.findOne({
     passwordResetToken: hashedToken,
     passwordResetExpires: { $gt: Date.now() }
   });
-
-  //2) If the token has or expired, and there is user, set the new password
 
   if (!user) {
     return next(new AppError('Token is invalid or has expired', 400));
@@ -286,15 +307,44 @@ exports.resetPassword = catchAsync(async (req, res, next) => {
     );
   }
 
+  // 3) Check the new password before touching the user,
+  //    so a typo does not burn the single-use token
+  if (
+    typeof req.body.password !== 'string' ||
+    req.body.password.length < 8 ||
+    req.body.password !== req.body.passwordConfirm
+  ) {
+    return next(
+      new AppError('Use at least eight characters and matching passwords.', 400)
+    );
+  }
+
+  // 4) Set the new password and clear the token, making
+  //    the link single-use. The $where conditions are
+  //    added to the save query, so if the same link is
+  //    submitted twice at the same moment, only the first
+  //    save matches a document and the second one fails
+  user.$where = {
+    passwordResetToken: hashedToken,
+    passwordResetExpires: { $gt: new Date() },
+    active: { $ne: false }
+  };
   user.password = req.body.password;
   user.passwordConfirm = req.body.passwordConfirm;
   user.passwordResetExpires = undefined;
   user.passwordResetToken = undefined;
-  await user.save();
+  try {
+    await user.save();
+  } catch (err) {
+    // DocumentNotFoundError means the token was already
+    // used or expired between the lookup and the save
+    if (err.name === 'DocumentNotFoundError') {
+      return next(new AppError('Token is invalid or has expired', 400));
+    }
+    throw err;
+  }
 
-  //3) Update changePasswordAt property for the user
-
-  //4) Log the user in and send the jwt
+  // 5) Log the user in and send the jwt
   createSendToken(user, 200, res);
 });
 

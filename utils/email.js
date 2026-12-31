@@ -1,30 +1,19 @@
 const nodemailer = require('nodemailer');
-const nodemailerSendgrid = require('nodemailer-sendgrid');
 const pug = require('pug');
 const htmlToText = require('html-to-text');
 
 module.exports = class Email {
   constructor(user, url) {
     this.to = user.email;
-    this.from = `Hassan Ahmed <${process.env.EMAIL_FROM}>`;
+    this.from = `Hassan Ibrahim <${process.env.EMAIL_FROM}>`;
     this.firstname = user.name.split(' ')[0];
     this.url = url;
   }
 
   newTransport() {
-    if (process.env.NODE_ENV === 'production') {
-      //Sendgrid
-      return nodemailer.createTransport(
-        nodemailerSendgrid({
-          apiKey: process.env.SENDGRID_PASSWORD
-        })
-      );
-    }
-
     return nodemailer.createTransport({
       host: process.env.EMAIL_HOST,
       port: process.env.EMAIL_PORT,
-      // secure: false,
       auth: {
         user: process.env.EMAIL_USERNAME,
         pass: process.env.EMAIL_PASSWORD

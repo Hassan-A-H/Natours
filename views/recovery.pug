@@ -1,0 +1,38 @@
+extends base
+
+append head
+  style.
+    .login-form .btn-text { font-size: 1.6rem; margin-top: 1.5rem; }
+    @media (max-width: 40em) {
+      main.main { padding: 3rem 1rem; }
+      .login-form { padding: 3rem 2rem; }
+      .login-form .btn { max-width: 100%; padding-inline: 1.8rem; }
+    }
+
+block content
+  main.main
+    .login-form
+      h2.heading-secondary.ma-bt-lg= title
+      form#recovery.form(method='post', data-mode=reset ? 'reset' : 'request')
+        if reset
+          .form__group
+            label.form__label(for='password') New password
+            input#password.form__input(type='password' autocomplete='new-password' required minlength='8')
+          .form__group.ma-bt-md
+            label.form__label(for='passwordConfirm') Confirm new password
+            input#passwordConfirm.form__input(type='password' autocomplete='new-password' required minlength='8')
+        else
+          .form__group.ma-bt-md
+            label.form__label(for='email') Email address
+            input#email.form__input(type='email' autocomplete='email' required)
+        .form__group
+          button.btn.btn--green(type='submit' disabled)= reset ? 'Save password' : 'Email me a link'
+      noscript Enable JavaScript to reset your password.
+      p#message.form__label(role='status' aria-live='polite')
+      if reset
+        a.btn-text(href='/forgot-password') Request a new link
+      else
+        a.btn-text(href='/login') Back to login
+
+block scripts
+  script(src='/js/passwordRecovery.js')

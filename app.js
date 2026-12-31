@@ -82,7 +82,9 @@ app.use(
 
 // Development Logging
 if (process.env.NODE_ENV === "development") {
-  app.use(morgan("dev"));
+  app.use(morgan("dev", {
+    skip: req => req.path.toLowerCase().startsWith("/api/v1/users/resetpassword"),
+  }));
 }
 
 // Limit Requests From Same IP

@@ -13,6 +13,17 @@ router.get(
 );
 router.get('/tour/:slug', authController.isLoggedIn, viewsController.getTour);
 router.get('/login', authController.isLoggedIn, viewsController.getLoginForm);
+function recoveryForm(reset) {
+  return (req, res) => {
+    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    res.render('recovery', {
+      reset,
+      title: reset ? 'Choose a new password' : 'Forgot your password?'
+    });
+  };
+}
+router.get('/forgot-password', recoveryForm(false));
+router.get('/reset-password', recoveryForm(true));
 router.get('/signup', viewsController.getSignUpForm);
 router.get('/me', authController.protect, viewsController.getAccount);
 router.post(

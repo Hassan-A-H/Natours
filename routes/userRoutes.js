@@ -9,7 +9,7 @@ router.post('/login', authController.login);
 router.get('/logout', authController.logout);
 
 router.post('/forgotpassword', authController.forgotpassword);
-router.patch('/resetpassword/:token', authController.resetPassword);
+router.patch('/resetpassword/:token?', authController.resetPassword);
 
 // Protect all routes after this middleware
 router.use(authController.protect);

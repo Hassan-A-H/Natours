@@ -21,7 +21,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 2. Select **Book tour now!**. In Stripe test mode, use the [Visa test card](https://docs.stripe.com/testing) `4242 4242 4242 4242`, a future expiry date and any three-digit CVC.
 3. Return to [My Tours](https://natours-eehj.onrender.com/my-tours) to see the shared account's bookings.
 
-> **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. The app blocks changes to the demo profile and password, password recovery and account deactivation. The app records bookings on the browser's return from Checkout. A booking in this demo does not confirm that Stripe received payment.
+> **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. The app blocks changes to the demo profile and password, password recovery and account deactivation. A test booking appears after Stripe confirms payment. Refresh **My Tours** if the event arrives after your return.
 
 ![Tour catalogue showing The Sea Explorer, The Snow Adventurer and The Park Camper with prices, dates and ratings](docs/screenshots/tour-overview.png)
 
@@ -33,7 +33,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 | Search API | Filter and sort tours, select fields, paginate results and find starting points within a radius. |
 | Accounts | Sign up, log in, change or reset a password, update a profile photo and view booked tours at `/my-tours`. |
 | Reviews | Signed-in users can review a tour. Only the author or an admin can edit or remove a review. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
-| Bookings | Start a hosted Stripe Checkout session. Admins and lead guides can manage bookings through the API. |
+| Bookings | Start Stripe Checkout in test mode. A signed paid event creates the booking. Admins and lead guides can manage bookings through the API. |
 | Reporting | Summarize highly rated tours by difficulty or request a monthly departure plan for a given year. |
 
 ## Technology stack
@@ -60,6 +60,7 @@ flowchart TD
     Controllers --> Models[Mongoose models]
     Models --> DB[(MongoDB)]
     Controllers -->|Create session| Stripe[Stripe Checkout]
+    Stripe -->|Signed payment event| Controllers
     Controllers -->|Account email| Mail[Nodemailer]
 ```
 
@@ -194,9 +195,18 @@ Browsing tours and querying the public API work without email or Stripe credenti
 | Development email | Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` and `EMAIL_FROM` for a test SMTP inbox. Signup sends a welcome email before it returns the login token. |
 | Production email | The production transport reads a SendGrid API key from `SENDGRID_PASSWORD` and uses `EMAIL_FROM` as the sender. |
 | Mapbox | The browser reads a public token in [`public/js/mapbox.js`](public/js/mapbox.js). To use your own, update `mapboxgl.accessToken` and run `npm run build:js`. |
-| Stripe | Set `STRIPE_SECRET_KEY` to a test secret on the server. Sign in, open a tour and choose **Book tour now!** The browser follows the session URL returned by the API. |
+| Stripe | Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` for the same test environment. See the [webhook setup](#stripe-test-checkout). |
 
 Compose uses the production email transport. For local signup with a test SMTP inbox, use the Node.js path with `NODE_ENV=development`. Never use live Stripe credentials for this demo.
+
+### Stripe test checkout
+
+1. Set `APP_URL` to the public site origin and use the test secret key (`sk_test_…`). Keep both Stripe secrets on the server.
+2. In [Stripe Webhooks](https://docs.stripe.com/webhooks), add an HTTPS destination at `https://natours-eehj.onrender.com/webhook-checkout` for this demo, or use your own deployment origin. Subscribe to `checkout.session.completed` and `checkout.session.async_payment_succeeded` in the same test environment. Use snapshot events with the Checkout Session object.
+3. Set `STRIPE_WEBHOOK_SECRET` to that destination's signing secret (`whsec_…`). For local development run `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to localhost:3000/webhook-checkout` and use the CLI listener's own signing secret locally. Restart the app. Checkout returns 503 if either key is missing.
+4. Start a **new** checkout in Natours. Verify a successful delivery in Stripe and refresh **My Tours**. Resending the event should leave one booking. Sessions created before the webhook rollout lack the required metadata and need separate reconciliation.
+
+The webhook verifies the raw request with the Stripe SDK and accepts paid test sessions with matching tour, user, currency and quoted amount. A unique sparse index on `stripeSessionId` preserves existing manual bookings. Staff removal hides a Stripe booking and retains its receipt to prevent replay. The browser return only displays tours. If a valid payment returns HTTP 500, inspect the event ID in the server logs and check its references before redelivery.
 
 ## Try the API
 
@@ -309,7 +319,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 ## Known limitations
 
 - The public demo uses a shared account and sample data. Keep personal information out of it.
-- A browser redirect currently creates the booking. Server-side payment verification is still pending.
+- Checkout supports test payments only. Refunds, disputes and reconciliation of older sessions are outside the automated flow.
 - The deployment check identifies the active release. Database readiness and end-to-end booking remain separate checks.
 
 ## Roadmap
@@ -322,8 +332,8 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 ### Before accepting real bookings
 
-- [ ] Verify signed Stripe webhook events and create each paid booking only once.
-- [ ] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
+- [x] Verify signed Stripe webhook events and create each paid booking only once.
+- [x] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
 - [x] Align the password reset email with its route and test invalid sessions in development and production.
 - [ ] Add a database readiness check alongside the version endpoint.
 - [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
@@ -336,6 +346,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - [Protected signup and the public demo account](https://github.com/Hassan-A-H/Natours/pull/3).
 - Restricted review changes to authors and admins and added database-backed checks to CI.
+- Moved Stripe test bookings to verified webhooks and added [payment and repeat delivery tests](tests/checkout.test.js).
 - Added a password recovery form and single-use email links. Invalid sessions now return HTTP 401 in both environments.
 
 ### 2026-12-27

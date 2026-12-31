@@ -3,6 +3,11 @@ extends base
 
 block content 
   main.main 
+    if returningFromCheckout
+      p.form__label.ma-bt-md(role='status')
+        | Your tour appears here once Stripe confirms payment. If it is missing, wait a moment.
+        br
+        a.btn-text(href='/my-tours') Refresh My Tours
     .card-container 
     
       each tour in tours

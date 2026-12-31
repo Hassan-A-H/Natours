@@ -13,19 +13,26 @@ const bookingSchema = new mongoose.Schema({
   },
   price: {
     type: Number,
-    require: [true, 'Booking must have a price']
+    required: [true, 'Booking must have a price']
   },
   createdAt: {
     type: Date,
-    default: Date.now()
+    default: Date.now
   },
+  stripeSessionId: { type: String, immutable: true },
+  removedAt: Date,
   paid: {
     type: Boolean,
     default: true
   }
 });
 
+// Existing manual bookings have no session ID. Keep removed Stripe receipts
+// indexed so a later retry can never recreate a booking staff removed.
+bookingSchema.index({ stripeSessionId: 1 }, { unique: true, sparse: true });
+
 bookingSchema.pre(/^find/, function(next) {
+  this.where({ removedAt: { $exists: false } });
   this.populate('user').populate({
     path: 'tour',
     select: 'name'

@@ -1,8 +1,8 @@
 # Natours
 
 [![CI](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml)
-![Node.js 20](https://img.shields.io/badge/Node.js-20-31744b)
-![Mongoose 8](https://img.shields.io/badge/Mongoose-8-8b3030)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-31744b)
+![Mongoose 9](https://img.shields.io/badge/Mongoose-9-8b3030)
 ![Stripe test mode](https://img.shields.io/badge/Stripe-test%20mode-5145bb)
 
 Natours helps travellers compare guided tours, explore stops on a map and try a booking with Stripe Checkout. One Express app serves both the website and a REST API for tours, users, reviews and bookings.
@@ -23,7 +23,7 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 
 > **Demo only.** Use fictional details and never enter a real payment card. Other visitors share this account. The app blocks changes to the demo profile and password, password recovery and account deactivation. A test booking appears after Stripe confirms payment. Refresh **My Tours** if the event arrives after your return.
 
-![Tour catalogue showing The Sea Explorer, The Snow Adventurer and The Park Camper with prices, dates and ratings](docs/screenshots/tour-overview.png)
+![Tour catalogue showing The Sea Explorer, The Wine Taster and The Forest Hiker with prices, dates and ratings](docs/screenshots/catalogue-v1.1.png)
 
 ## Features
 
@@ -31,8 +31,8 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 | --- | --- |
 | Tour catalogue | Compare price, difficulty, group size and duration. Open a tour to see its itinerary, guides, photos, reviews and Mapbox markers. |
 | Search API | Filter and sort tours, select fields, paginate results and find starting points within a radius. |
-| Accounts | Sign up, log in, change or reset a password, update a profile photo and view booked tours at `/my-tours`. |
-| Reviews | Signed-in users can review a tour. Only the author or an admin can edit or remove a review. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
+| Accounts | Sign up, log in, change or reset a password, update a profile photo and view paid, active bookings at `/my-tours`. |
+| Reviews | Users can post a review with a rating from 1 to 5. Reviews stay visible under “Deleted user” if the author deactivates their account. Only the author or an admin can edit or remove a review. A compound index limits each user to one review per tour. Model hooks recalculate the tour's rating. |
 | Bookings | Start Stripe Checkout in test mode. A signed paid event creates the booking. Admins and lead guides can manage bookings through the API. |
 | Reporting | Summarize highly rated tours by difficulty or request a monthly departure plan for a given year. |
 
@@ -40,10 +40,10 @@ Natours helps travellers compare guided tours, explore stops on a map and try a 
 
 | Layer | Tools |
 | --- | --- |
-| Website | Pug templates, CSS, browser JavaScript, Axios, Parcel and Mapbox GL JS |
-| Server | Node.js 20, Express 4, JWT authentication, bcrypt, Multer and Sharp |
-| Data | MongoDB, Mongoose 8 and MongoDB Atlas for the hosted demo |
-| Integrations | Stripe Checkout in test mode and Nodemailer with SMTP or SendGrid |
+| Website | Pug templates, CSS, browser JavaScript, Axios, Parcel 2 and Mapbox GL JS |
+| Server | Node.js 24, Express 4, JWT authentication, bcrypt, Multer and Sharp |
+| Data | MongoDB, Mongoose 9 and MongoDB Atlas for the hosted demo |
+| Integrations | Stripe Checkout in test mode and Nodemailer with SMTP |
 | Delivery | Node.js test runner, GitHub Actions, Docker, GitHub Container Registry (GHCR) and Render |
 
 ## Architecture
@@ -80,11 +80,11 @@ flowchart TD
 
 ## Deployment
 
-The [GitHub Actions workflow](.github/workflows/ci.yml) runs tests on pull requests and pushes to `master`. Only a successful test job on a push to `master` can start publishing and deployment. Merging a pull request into `master` triggers that push.
+The [GitHub Actions workflow](.github/workflows/ci.yml) installs dependencies, runs ESLint, builds the browser bundle and runs tests on pull requests and pushes to `master`. Pull requests also build the Docker image locally on the runner. Only a successful test job on a push to `master` can start publishing and deployment. Merging a pull request into `master` triggers that push.
 
 ```mermaid
 flowchart TD
-    PR[Pull request] --> Test[Install dependencies and run tests]
+    PR[Pull request] --> Test[Install, lint, build and test]
     Push[Push to master] --> Test
     Test -->|Failure| Stop[Stop the workflow]
     Test -->|Pull request passes| Review[Report result on PR]
@@ -148,7 +148,7 @@ curl -fsS http://localhost:3000/health
 curl -fsS http://localhost:3000/ready
 ```
 
-Open [the catalogue](http://localhost:3000/). The [Compose file](compose.yaml) builds from local source, sets `NODE_ENV=production` and overrides `DATABASE` with `mongodb://mongo:27017/natours`. The MongoDB 5.0 container keeps its data in a named volume. It is separate from MongoDB running on your host.
+Open [the catalogue](http://localhost:3000/). The [Compose file](compose.yaml) builds from local source, sets `NODE_ENV=production` and overrides `DATABASE` with `mongodb://mongo:27017/natours`. MongoDB 7.0 uses a new volume named `natours-data-v7`. Your previous MongoDB 5 volume `natours-data` stays intact. The new volume starts empty. To keep custom data, plan a separate database migration. Never mount the older data files directly into the new container.
 
 ```bash
 docker compose down
@@ -158,12 +158,14 @@ This stops the stack and keeps the data. Use `docker compose up -d` to restart i
 
 ### Run with Node.js
 
-Use [nvm](https://github.com/nvm-sh/nvm) to select the version in [`.nvmrc`](.nvmrc). Start a local MongoDB instance on port 27017 or configure a separate Atlas development database. This path was checked with Node.js 20.20.2, npm 10 and MongoDB 7.0.24.
+Use [nvm](https://github.com/nvm-sh/nvm) to select the version in [`.nvmrc`](.nvmrc). Start a local MongoDB instance on port 27017 or configure a separate Atlas development database. This path was checked with Node.js 24.24.0, npm 11 and MongoDB 7.0.24.
 
 ```bash
 nvm install
 nvm use
 npm ci
+npm run build:js
+npm run lint
 npm test
 ```
 
@@ -180,11 +182,23 @@ After confirming `DATABASE` points to an **empty development database**, run the
 node dev-data/data/import-dev-data.js --import
 ```
 
-Start the server and open [The Forest Hiker](http://localhost:3000/tour/the-forest-hiker). Use the demo account above to sign in without configuring email. The tour dates in the sample data are historical.
+Start the server and open [The Forest Hiker](http://localhost:3000/tour/the-forest-hiker). Use the demo account above to sign in without configuring email.
 
 ```bash
 npm start
 ```
+
+### Existing demo databases
+
+The website displays the next departure in UTC. The nine sample tours follow an annual schedule. The [catalogue helper](utils/catalogue.js) recognises the original sample text and dates when rendering pages. Custom tours with no future date show “Dates pending”. Browsing never writes to the database.
+
+API queries and reports read stored values. To align them with the website, first check the target database in `config.env` and preview the proposed changes.
+
+```bash
+npm run demo:refresh
+```
+
+After reviewing the preview and backing up the target database, run `npm run demo:refresh -- --apply` to update matching sample fields. This optional command only touches the nine sample tour IDs. It leaves bookings, users and reviews alone. Repeat the preview to confirm zero pending changes. Skip the importer on an existing database.
 
 ### Optional services
 
@@ -193,12 +207,11 @@ Browsing tours and querying the public API work without email or Stripe credenti
 | Service | Configuration |
 | --- | --- |
 | Public origin | Set `APP_URL` to the site origin, such as `http://localhost:3000` locally or `https://natours-eehj.onrender.com` on Render. In production, the app can also use `RENDER_EXTERNAL_URL` if `APP_URL` is unset. |
-| Development email | Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` and `EMAIL_FROM` for a test SMTP inbox. Signup sends a welcome email before it returns the login token. |
-| Production email | The production transport reads a SendGrid API key from `SENDGRID_PASSWORD` and uses `EMAIL_FROM` as the sender. |
+| Email in all environments | Configure `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` and `EMAIL_FROM` for SMTP. Use a test inbox for development. Signup sends a welcome email before it returns the login token. |
 | Mapbox | The browser reads a public token in [`public/js/mapbox.js`](public/js/mapbox.js). To use your own, update `mapboxgl.accessToken` and run `npm run build:js`. |
 | Stripe | Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` for the same test environment. See the [webhook setup](#stripe-test-checkout). |
 
-Compose uses the production email transport. For local signup with a test SMTP inbox, use the Node.js path with `NODE_ENV=development`. Never use live Stripe credentials for this demo.
+Recreate the Compose app after changing its environment. Never use live Stripe credentials for this demo.
 
 ### Stripe test checkout
 
@@ -246,7 +259,7 @@ Use `GET /health` for liveness and version, and `GET /ready` for MongoDB readine
 | GET | `/users/me`, `/reviews`, `/reviews/:id`, `/tours/:tourId/reviews` | Signed in |
 | PATCH | `/users/updateMe`, `/users/updateMyPassword` | Signed in with a personal account |
 | DELETE | `/users/deleteMe` | Signed in with a personal account, deactivates the account |
-| POST | `/tours/:tourId/reviews` or `/reviews` | User. Supply `tour` on the direct route. The session determines the author. |
+| POST | `/tours/:tourId/reviews` or `/reviews` | User. Include `review` and `rating` (1–5). Supply `tour` on the direct route. The session determines the author. |
 | PATCH, DELETE | `/reviews/:id` or `/tours/:tourId/reviews/:id` | Author or admin. Edit only `review` and `rating`. A missing or unauthorized review returns 404. |
 | GET | `/bookings/checkout-session/:tourId` | Signed in |
 | GET | `/tours/monthly-plan/:year` | Guide, lead guide or admin |
@@ -269,13 +282,14 @@ Use `latitude,longitude` in the URL and `mi` or `km` for distance. MongoDB store
 | `npm start` | Run the Express server with Node.js. |
 | `npm run watch:js` | Rebuild browser JavaScript as files change. Run in a second terminal. |
 | `npm run build:js` | Build the browser bundle once from [`public/js/index.js`](public/js/index.js). |
-| `npm run dev` | Restart the server on changes. Requires `nodemon` on your PATH. |
-| `npm run start:prod` | Run with production settings through `nodemon`. |
-| `npm run debug` | Start the debugger. Requires `ndb` on your PATH. |
+| `npm run dev` | Restart the server on changes with Node's watch mode. |
+| `npm run start:prod` | Run the server with production settings. |
+| `npm run debug` | Start Node with the inspector enabled. |
+| `npm audit` | Check the locked dependency tree for published advisories. Use `npm audit --omit=dev` for the runtime dependencies. |
+| `npm run lint` | Check server, browser and test code with ESLint. |
+| `npm run demo:refresh` | Preview sample catalogue changes without writing. |
 
-The project does not declare `nodemon` or `ndb` as dependencies. On Node.js 20, `node --watch server.js` is another way to restart the server on changes.
-
-The Docker build copies the browser bundle from the working tree. After changing browser source, run `npm run build:js` before rebuilding the image and review the generated bundle in your diff.
+Parcel writes `public/build/index.js`. Rebuild after a clean install or a browser source change. Git ignores generated files. The [Dockerfile](Dockerfile) builds the bundle in its own stage and copies it into the runtime image, which only installs production dependencies.
 
 ### Automated tests
 
@@ -292,6 +306,9 @@ Run `npm test` after `npm ci`. The [smoke suite](tests/app.test.js) starts Expre
 
 | Test file | What it verifies |
 | --- | --- |
+| [Authentication pages](tests/auth-views.test.js) | Guest forms, signed-in redirects and duplicate email feedback. |
+| [Catalogue](tests/catalogue.test.js) | Annual demo schedules, custom fields and missing dates. |
+| [Tour lifecycle](tests/tour-lifecycle.test.js) | Deactivated authors, required ratings, paid bookings and repeatable catalogue updates. |
 | [Demo account](tests/demo.test.js) | Signup saves the ordinary role. The shared account cannot change its profile through the form or API, reset its password or deactivate itself. Personal profile edits work. |
 | [Reviews](tests/reviews.test.js) | Two users, administrator moderation, direct and nested routes, unique reviews and rating updates. |
 | [Recovery](tests/recovery.test.js) | Email link and page, single-use token, expired links, password login and invalid sessions. The transport captures email in memory. |
@@ -301,7 +318,7 @@ Run `npm test` after `npm ci`. The [smoke suite](tests/app.test.js) starts Expre
 GitHub Actions starts MongoDB 7 for the integration tests. For the same checks locally, use a disposable MongoDB instance on a free port.
 
 ```bash
-docker run --rm -d --name natours-mongo-test -p 127.0.0.1:27195:27017 mongo:7
+docker run --rm -d --name natours-mongo-test -p 127.0.0.1:27195:27017 mongo:7.0
 TEST_MONGO_PORT=27195 npm test
 docker stop natours-mongo-test
 ```
@@ -327,7 +344,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 | Test checkout returns 503 | Check the [Stripe setup](#stripe-test-checkout) and the configured public origin. |
 | Deployment shows the new commit but fails verification | Check `/ready` and the server's MongoDB connectivity. |
 | Signup reports an email error | The account may already exist because it is saved before email delivery. Check the SMTP settings, restart the app and try logging in. |
-| Browser still shows old behaviour | Rebuild the bundle and reload the page. Edit source modules in `public/js/` instead of editing `bundle.js` directly. |
+| Browser still shows old behaviour | Edit source modules in `public/js/`, run `npm run build:js` and reload the page. |
 
 ## Known limitations
 
@@ -350,13 +367,24 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 - [x] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
 - [x] Align the password reset email with its route and test invalid sessions in development and production.
 - [x] Add a database readiness check alongside the version endpoint.
-### Next maintenance work
+### Catalogue and maintenance
 
-- [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
+- [x] Handle missing review authors, require ratings and limit My Tours to active paid bookings.
+- [x] Update sample itineraries and test the layout from 320 to 1366 pixels.
+- [x] Move local development and CI to Node.js 24, MongoDB 7 and Parcel 2.
 
 ## Changelog
 
 <!-- Keep the newest entry first. Link changes to their commit or PR. Refresh setup, API examples and screenshots when their behaviour changes. -->
+
+### 1.1.0 · 2027-01-01
+
+- [Redirect signed-in users away from login and signup and identify duplicate fields in errors](https://github.com/Hassan-A-H/Natours/pull/10).
+- [Stack cards on small screens](https://github.com/Hassan-A-H/Natours/pull/11). Extended the responsive layout to forms, tour details and account pages.
+- Kept reviews readable after account deactivation, excluded unrated reviews from recalculated totals and filtered My Tours by payment status.
+- Replaced placeholder itineraries, added recurring sample departures and connected the footer links.
+- Migrated model hooks to Mongoose 9 and added plain-text versions of the welcome and password reset emails.
+- Updated the build, local database and test workflow. See [release notes and upgrade instructions](docs/releases/v1.1.0.md).
 
 ### 2026-12-28
 

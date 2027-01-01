@@ -1,5 +1,3 @@
-/* eslint-disable*/
-import "@babel/polyfill";
 import { displayMap } from "./mapbox";
 import { login, logout, signup } from "./login";
 import { updateSettings } from "./updateSettings";
@@ -16,9 +14,9 @@ const bookBtn = document.getElementById("book-tour");
 
 // Delegation
 
-if (mapbox) {
+if (mapbox && window.mapboxgl) {
   const locations = JSON.parse(mapbox.dataset.locations);
-  displayMap(locations);
+  if (locations.length) displayMap(locations);
 }
 
 if (loginForm) {
@@ -83,9 +81,16 @@ if (userPasswordForm) {
 }
 
 if (bookBtn) {
-  bookBtn.addEventListener("click", (e) => {
-    e.target.textContent = "processing...";
-    const { tourId } = e.target.dataset;
-    bookTour(tourId);
+  bookBtn.addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = "Processing…";
+    try {
+      await bookTour(button.dataset.tourId);
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
   });
 }

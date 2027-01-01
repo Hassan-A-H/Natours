@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mongo:
-        image: mongo:7
+        image: mongo:7.0
         ports:
           - 27195:27017
         options: >-
@@ -22,10 +22,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run build:js && test -s public/build/index.js
       - run: npm test
+      - name: Check image on pull requests
+        if: github.event_name == 'pull_request'
+        run: docker build --tag natours:pr .
   publish:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

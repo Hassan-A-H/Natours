@@ -9,10 +9,16 @@ services:
       DATABASE: mongodb://mongo:27017/natours
       NODE_ENV: production
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
   mongo:
-    image: mongo:5.0
+    image: mongo:7.0
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 })"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     volumes:
-      - natours-data:/data/db
+      - natours-data-v7:/data/db
 volumes:
-  natours-data:
+  natours-data-v7:

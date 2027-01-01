@@ -43,6 +43,8 @@ databaseTest('Account recovery', async ({ t, base, user, request, User }) => {
         sent[0].html.match(/href="([^"]+\/reset-password#[a-f0-9]{64})"/)[1]
       );
       assert.equal(link.origin, base);
+      assert.ok(sent[0].text.includes(link.href));
+      assert.match(sent[0].text, /10 minutes/);
       token = link.hash.slice(1);
       const page = await request(link.pathname);
       assert.equal(page.status, 200);

@@ -10,9 +10,9 @@
     "ratingsQuantity": 6,
     "images": ["tour-2-1.jpg", "tour-2-2.jpg", "tour-2-3.jpg"],
     "startDates": [
-      "2021-06-19T09:00:00.000Z",
-      "2021-07-20T09:00:00.000Z",
-      "2021-08-18T09:00:00.000Z"
+      "2027-06-19T09:00:00.000Z",
+      "2027-07-20T09:00:00.000Z",
+      "2027-08-18T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2955",
     "name": "The Sea Explorer",
@@ -21,8 +21,8 @@
     "difficulty": "medium",
     "guides": ["5c8a22c62f8fb814b56fa18b", "5c8a1f4e2f8fb814b56fa185"],
     "price": 497,
-    "summary": "Exploring the jaw-dropping US east coast by foot and by boat",
-    "description": "Consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.\nIrure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
+    "summary": "Follow the Florida Keys from Miami Beach to Key West by land and water.",
+    "description": "Start with a walk along Lummus Park Beach before following the island chain south. At Islamorada, trade the roadside view for a look back at the mangroves from the water.\nSpend a slow afternoon at Sombrero Beach, then continue over the bridges to Key West. Leave time to wander the old town before sunset.",
     "imageCover": "tour-2-cover.jpg",
     "locations": [
       {
@@ -48,7 +48,7 @@
       },
       {
         "_id": "5c88fa8cf4afda39709c2956",
-        "description": "West Key",
+        "description": "Key West",
         "type": "Point",
         "coordinates": [-81.768719, 24.552242],
         "day": 5
@@ -66,9 +66,9 @@
     "ratingsQuantity": 9,
     "images": ["tour-1-1.jpg", "tour-1-2.jpg", "tour-1-3.jpg"],
     "startDates": [
-      "2021-04-25T09:00:00.000Z",
-      "2021-07-20T09:00:00.000Z",
-      "2021-10-05T09:00:00.000Z"
+      "2027-04-25T09:00:00.000Z",
+      "2027-07-20T09:00:00.000Z",
+      "2027-10-05T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2951",
     "name": "The Forest Hiker",
@@ -81,8 +81,8 @@
       "5c8a1f292f8fb814b56fa184"
     ],
     "price": 397,
-    "summary": "Breathtaking hike through the Canadian Banff National Park",
-    "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\nLorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+    "summary": "Hike through pine forests and glacier country in the Canadian Rockies.",
+    "description": "Begin in Banff, where the trail climbs from the forest toward a line of bare peaks. The first two days leave time for short walks and lakeside breaks.\nOn day three, explore the valleys around Jasper. The final stretch takes you to Glacier National Park of Canada for a last look at the high country.",
     "imageCover": "tour-1-cover.jpg",
     "locations": [
       {
@@ -119,9 +119,9 @@
     "ratingsQuantity": 6,
     "images": ["tour-3-1.jpg", "tour-3-2.jpg", "tour-3-3.jpg"],
     "startDates": [
-      "2022-01-05T10:00:00.000Z",
-      "2022-02-12T10:00:00.000Z",
-      "2023-01-06T10:00:00.000Z"
+      "2027-01-05T10:00:00.000Z",
+      "2027-02-01T10:00:00.000Z",
+      "2027-02-12T10:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c295a",
     "name": "The Snow Adventurer",
@@ -134,8 +134,8 @@
       "5c8a1f4e2f8fb814b56fa185"
     ],
     "price": 997,
-    "summary": "Exciting adventure in the snow with snowboarding and skiing",
-    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum!\nDolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur, exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipisicing elit!",
+    "summary": "Ski and snowboard on two very different Colorado mountains.",
+    "description": "Meet the group in Aspen and spend the first day finding your pace on the slopes of Aspen Highlands. Compare routes over a late lunch and plan the next morning together.\nAt Beaver Creek, take longer runs through the trees or stay on the gentler groomed trails. The last day leaves time to revisit your favourite section.",
     "imageCover": "tour-3-cover.jpg",
     "locations": [
       {
@@ -165,9 +165,9 @@
     "ratingsQuantity": 7,
     "images": ["tour-5-1.jpg", "tour-5-2.jpg", "tour-5-3.jpg"],
     "startDates": [
-      "2021-08-05T09:00:00.000Z",
-      "2022-03-20T10:00:00.000Z",
-      "2022-08-12T09:00:00.000Z"
+      "2027-03-20T10:00:00.000Z",
+      "2027-08-05T09:00:00.000Z",
+      "2027-09-12T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2961",
     "name": "The Park Camper",
@@ -180,8 +180,8 @@
       "5c8a201e2f8fb814b56fa186"
     ],
     "price": 1497,
-    "summary": "Breathing in Nature in America's most spectacular National Parks",
-    "description": "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum!",
+    "summary": "Camp beneath desert cliffs from Zion to Joshua Tree.",
+    "description": "Pitch your first tent near Zion and start early for a walk beneath the sandstone walls. Follow the shifting light through Antelope Canyon before heading to the Grand Canyon rim.\nWatch the colours change as the sun drops below the canyon. The final campsite puts you among the granite boulders and twisted trees of Joshua Tree.",
     "imageCover": "tour-5-cover.jpg",
     "locations": [
       {
@@ -225,9 +225,9 @@
     "ratingsQuantity": 5,
     "images": ["tour-4-1.jpg", "tour-4-2.jpg", "tour-4-3.jpg"],
     "startDates": [
-      "2021-03-11T10:00:00.000Z",
-      "2021-05-02T09:00:00.000Z",
-      "2021-06-09T09:00:00.000Z"
+      "2027-03-11T10:00:00.000Z",
+      "2027-05-02T09:00:00.000Z",
+      "2027-06-09T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c295d",
     "name": "The City Wanderer",
@@ -236,8 +236,8 @@
     "difficulty": "easy",
     "guides": ["5c8a22c62f8fb814b56fa18b", "5c8a201e2f8fb814b56fa186"],
     "price": 1197,
-    "summary": "Living the life of Wanderlust in the US' most beatiful cities",
-    "description": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat lorem ipsum dolor sit amet.\nConsectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur, nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat!",
+    "summary": "Explore New York, Los Angeles and San Francisco on foot.",
+    "description": "Start in New York with a neighbourhood walk that follows the streets down to the waterfront. In Los Angeles, switch pace with a coastal afternoon and a stop at a local market.\nFinish in San Francisco. Climb the hills in short stages, follow the bay and choose a neighbourhood to explore on your own on the last day.",
     "imageCover": "tour-4-cover.jpg",
     "locations": [
       {
@@ -274,9 +274,9 @@
     "ratingsQuantity": 7,
     "images": ["tour-6-1.jpg", "tour-6-2.jpg", "tour-6-3.jpg"],
     "startDates": [
-      "2021-07-19T09:00:00.000Z",
-      "2021-09-06T09:00:00.000Z",
-      "2022-03-18T10:00:00.000Z"
+      "2027-03-18T10:00:00.000Z",
+      "2027-07-19T09:00:00.000Z",
+      "2027-09-06T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2966",
     "name": "The Sports Lover",
@@ -289,8 +289,8 @@
       "5c8a1f4e2f8fb814b56fa185"
     ],
     "price": 2997,
-    "summary": "Surfing, skating, parajumping, rock climbing and more, all in one tour",
-    "description": "Nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\nVoluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur!",
+    "summary": "Surf, skate and raft your way from the California coast to Yosemite.",
+    "description": "Start on the sand at Point Dume before heading to Venice to watch the skaters and try a few turns. The route south takes you to San Diego for an optional skydive.\nTurn inland for a day on the Kern River. In Yosemite, leave the boards and paddles behind for a hike among the granite cliffs.",
     "imageCover": "tour-6-cover.jpg",
     "locations": [
       {
@@ -341,9 +341,9 @@
     "ratingsQuantity": 6,
     "images": ["tour-8-1.jpg", "tour-8-2.jpg", "tour-8-3.jpg"],
     "startDates": [
-      "2021-03-23T10:00:00.000Z",
-      "2021-10-25T09:00:00.000Z",
-      "2022-01-30T10:00:00.000Z"
+      "2027-01-30T10:00:00.000Z",
+      "2027-03-23T10:00:00.000Z",
+      "2027-10-25T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2970",
     "name": "The Star Gazer",
@@ -352,8 +352,8 @@
     "difficulty": "medium",
     "guides": ["5c8a21d02f8fb814b56fa189", "5c8a1f292f8fb814b56fa184"],
     "price": 2997,
-    "summary": "The most remote and stunningly beautiful places for seeing the night sky",
-    "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\nLorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+    "summary": "Watch the night sky change across the deserts of Utah, Arizona and California.",
+    "description": "Learn to find the brightest constellations at Natural Bridges. After dark, compare what you can see with the naked eye and through binoculars.\nStop at Horseshoe Bend in the late afternoon before continuing toward Death Valley. The last nights leave time to try long exposures and compare your images.",
     "imageCover": "tour-8-cover.jpg",
     "locations": [
       {
@@ -390,9 +390,9 @@
     "ratingsQuantity": 7,
     "images": ["tour-9-1.jpg", "tour-9-2.jpg", "tour-9-3.jpg"],
     "startDates": [
-      "2021-12-16T10:00:00.000Z",
-      "2022-01-16T10:00:00.000Z",
-      "2022-12-12T10:00:00.000Z"
+      "2027-01-16T10:00:00.000Z",
+      "2027-11-12T10:00:00.000Z",
+      "2027-12-16T10:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c2974",
     "name": "The Northern Lights",
@@ -405,8 +405,8 @@
       "5c8a23412f8fb814b56fa18c"
     ],
     "price": 1497,
-    "summary": "Enjoy the Northern Lights in one of the best places in the world",
-    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum!\nDolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur, exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipisicing elit!",
+    "summary": "Spend three evenings looking for the aurora outside Yellowknife.",
+    "description": "Meet your guide in Yellowknife and head away from the city lights as dusk falls. Learn how to set up a camera in the cold and where to look for the first faint bands of light.\nEach evening follows the forecast. Clear skies and aurora sightings vary, so there are three opportunities to watch and time to explore the town by day.",
     "imageCover": "tour-9-cover.jpg",
     "locations": [
       {
@@ -429,9 +429,9 @@
     "ratingsQuantity": 7,
     "images": ["tour-7-1.jpg", "tour-7-2.jpg", "tour-7-3.jpg"],
     "startDates": [
-      "2021-02-12T10:00:00.000Z",
-      "2021-04-14T09:00:00.000Z",
-      "2021-09-01T09:00:00.000Z"
+      "2027-02-12T10:00:00.000Z",
+      "2027-04-14T09:00:00.000Z",
+      "2027-09-01T09:00:00.000Z"
     ],
     "_id": "5c88fa8cf4afda39709c296c",
     "name": "The Wine Taster",
@@ -440,8 +440,8 @@
     "difficulty": "easy",
     "guides": ["5c8a22c62f8fb814b56fa18b", "5c8a23412f8fb814b56fa18c"],
     "price": 1997,
-    "summary": "Exquisite wines, scenic views, exclusive barrel tastings,  and much more",
-    "description": "Consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.\nIrure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
+    "summary": "Walk through Napa Valley vineyards and compare three approaches to winemaking.",
+    "description": "Begin at Beringer with a walk through the grounds and an introduction to the valley. Keep a few tasting notes to compare how the same grape changes from one vineyard to the next.\nAt Clos Pegase, explore the relationship between the estate and its architecture. Finish at Raymond Vineyards with a guided tasting and a chance to compare notes with the group.",
     "imageCover": "tour-7-cover.jpg",
     "locations": [
       {

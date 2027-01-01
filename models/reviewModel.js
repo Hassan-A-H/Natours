@@ -9,6 +9,7 @@ const reviewSchema = new mongoose.Schema(
     },
     rating: {
       type: Number,
+      required: [true, 'Please give the tour a rating from 1 to 5.'],
       min: 1,
       max: 5
     },
@@ -35,27 +36,18 @@ const reviewSchema = new mongoose.Schema(
 
 reviewSchema.index({ tour: 1, user: 1 }, { unique: true });
 
-reviewSchema.pre(/^find/, function(next) {
-  // this.populate({
-  //   path: 'tour',
-  //   select: 'name'
-  // }).populate({
-  //   path: 'user',
-  //   select: 'name photo'
-  // });
-
+reviewSchema.pre(/^find/, function() {
   this.populate({
     path: 'user',
     select: 'name photo'
   });
-
-  next();
 });
 
 reviewSchema.statics.calcAverageRatings = async function(tourId) {
   const stats = await this.aggregate([
     {
-      $match: { tour: tourId }
+      // Historical text-only reviews must not inflate the rating count.
+      $match: { tour: tourId, rating: { $gte: 1, $lte: 5 } }
     },
     {
       $group: {

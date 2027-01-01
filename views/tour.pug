@@ -41,11 +41,10 @@ block content
       div
         .overview-box__group
           h2.heading-secondary.ma-bt-lg Quick facts
-          -const date = tour.startDates[0].toLocaleString('en-us', {month: 'long', year: 'numeric'})
-          +overviewBox('Next date', date, 'calendar')
+          +overviewBox('Next date', tour.nextDeparture, 'calendar')
           +overviewBox('Difficulty', tour.difficulty, 'trending-up')
           +overviewBox('Participants', `${tour.maxGroupSize} people`, 'user')
-          +overviewBox('Rating', `${tour.ratingsAverage} / 5`, 'star')
+          +overviewBox('Rating', tour.ratingsQuantity ? `${tour.ratingsAverage} / 5` : 'No ratings yet', 'star')
 
         .overview-box__group
           h2.heading-secondary.ma-bt-lg Your tour guides
@@ -62,15 +61,15 @@ block content
 
 
     .description-box
-      h2.heading-secondary.ma-bt-lg=  `About ${tour.name} tour`
+      h2.heading-secondary.ma-bt-lg=  `About ${tour.name}`
 
-      each paragraph in tour.description.split('\n')
+      each paragraph in (tour.description || tour.summary).split('\n')
         p.description__text= paragraph
 
   section.section-pictures
     each img, i in tour.images
       .picture-box
-        img.picture-box__img(src=`/img/tours/${img}`, alt=`The Park Camper Tour 1` class= `picture-box__img--${i + 1}`)
+        img.picture-box__img(src=`/img/tours/${img}`, alt=tour.name + ' photo ' + (i + 1), class= `picture-box__img--${i + 1}`)
 
 
   section.section-map
@@ -89,10 +88,9 @@ block content
       img.cta__img.cta__img--1(src=`/img/tours/${tour.images[1]}`, alt=`${tour.name}`)
       img.cta__img.cta__img--2(src=`/img/tours/${tour.images[2]}`, alt=`${tour.name}`)
       .cta__content
-        h2.heading-secondary What are you waiting for?
-        p.cta__text= `${tour.duration} days. 1 adventure. Infinite memories. Make it yours today!`
-        
+        h2.heading-secondary= tour.name
+        p.cta__text= tour.duration + ' days · $' + tour.price + ' per person · Test checkout'
         if user
-          button.btn.btn--green.span-all-rows#book-tour(data-tour-id=`${tour.id}`) Book tour now!
-        else 
+          button.btn.btn--green.span-all-rows#book-tour(data-tour-id=tour.id) Book tour now!
+        else
           a.btn.btn--green.span-all-rows(href='/login') Log in to book tour

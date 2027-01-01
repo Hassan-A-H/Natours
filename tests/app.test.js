@@ -1,4 +1,3 @@
-/* global fetch */
 process.env.NODE_ENV = 'development';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');

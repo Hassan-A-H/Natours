@@ -1,3 +1,8 @@
 node_modules
 config.env
 .git
+.parcel-cache
+.cache
+public/build
+*.env
+.env

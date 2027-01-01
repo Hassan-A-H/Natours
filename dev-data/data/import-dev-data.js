@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { sampleChanges } = require('../../utils/catalogue');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
@@ -28,7 +29,7 @@ const reviews = JSON.parse(
 // Import Data into DB
 const importData = async () => {
   try {
-    await Tour.create(tours);
+    await Tour.create(tours.map(tour => ({ ...tour, ...sampleChanges(tour) })));
 
     // Write through the native driver: no validation, no save hooks,
     // so the already-hashed passwords are stored exactly as they are.
@@ -63,10 +64,15 @@ const importData = async () => {
     });
 
     await Review.create(reviews);
+    // Parallel saves can finish out of order. Recalculate once all reviews exist.
+    await Promise.all(tours.map(tour =>
+      Review.calcAverageRatings(new mongoose.Types.ObjectId(tour._id))
+    ));
 
     console.log('Data successfully imported!');
   } catch (err) {
-    console.log(err);
+    console.error(err.message);
+    process.exitCode = 1;
   }
   process.exit();
 };
@@ -79,7 +85,8 @@ const deleteData = async () => {
     await Review.deleteMany();
     console.log('Data successfully deleted!');
   } catch (err) {
-    console.log(err);
+    console.error(err.message);
+    process.exitCode = 1;
   }
   process.exit();
 };

@@ -1,6 +1,5 @@
 const nodemailer = require('nodemailer');
 const pug = require('pug');
-const htmlToText = require('html-to-text');
 
 module.exports = class Email {
   constructor(user, url) {
@@ -21,7 +20,7 @@ module.exports = class Email {
     });
   }
 
-  async send(template, subject) {
+  async send(template, subject, text) {
     // 1) Render HTML based on a pug template
     const html = pug.renderFile(`${__dirname}/../views/email/${template}.pug`, {
       firstname: this.firstname,
@@ -35,7 +34,7 @@ module.exports = class Email {
       to: this.to,
       subject,
       html,
-      text: htmlToText.convert(html)
+      text
     };
 
     // 3) Create a transport and send email
@@ -44,40 +43,18 @@ module.exports = class Email {
   }
 
   async sendWelcomeEmail() {
-    await this.send('welcome', 'Welcome to Natours Family');
+    await this.send(
+      'welcome',
+      'Welcome to Natours!',
+      `Hi ${this.firstname},\n\nWelcome to Natours!\nOpen your account to add a profile photo or update your details:\n${this.url}\n\nThe Natours team`
+    );
   }
 
   async sendPasswordReset() {
     await this.send(
       'passwordReset',
-      'Your password reset token (Valid for only 10 minutes)'
+      'Reset your Natours password',
+      `Hi ${this.firstname},\n\nChoose a new password using this single-use link within 10 minutes:\n${this.url}\n\nIf you did not request this, ignore this email.`
     );
   }
 };
-
-// const sendEmail = async options => {
-//   //1) Create Transporter
-//   const transporter = nodemailer.createTransport({
-//     host: process.env.EMAIL_HOST,
-//     port: process.env.EMAIL_PORT,
-//     // secure: false,
-//     auth: {
-//       user: process.env.EMAIL_USERNAME,
-//       pass: process.env.EMAIL_PASSWORD
-//     }
-//   });
-
-//   //2) Define the email options
-//   const mailOptions = {
-//     from: 'Hassan Ahmed <h23798a@gmail.com>',
-//     to: options.email,
-//     subject: options.subject,
-//     text: options.message
-//     //html
-//   };
-
-//   //3) Actually send the email
-//   await transporter.sendMail(mailOptions);
-// };
-
-// module.exports = sendEmail;

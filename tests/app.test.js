@@ -32,3 +32,9 @@ test('GET /api/v1/users/me without login gives 401', async () => {
   const res = await fetch(`${baseUrl}/api/v1/users/me`);
   assert.strictEqual(res.status, 401);
 });
+
+test('GET /ready returns 503 when disconnected', async () => {
+  const response = await fetch(`${baseUrl}/ready`);
+  assert.strictEqual(response.status, 503);
+  assert.deepStrictEqual(await response.json(), { status: 'unavailable' });
+});

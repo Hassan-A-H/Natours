@@ -71,28 +71,21 @@ jobs:
 
         run: curl -fsS "$RENDER_DEPLOY_HOOK&imgURL=ghcr.io/hassan-a-h/natours:${{ github.sha }}"
 
-      - name: Verify new version is live
-
+      - name: Verify deployed version and database readiness
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SITE: https://natours-eehj.onrender.com
         run: |
-
           for i in $(seq 1 30); do
-
-            version=$(curl -fsS https://natours-eehj.onrender.com/health | jq -r .version || true)
-
-            echo "Attempt $i: live version is $version"
-
-            if [ "$version" = "${{ github.sha }}" ]; then
-
-              echo "New version is live."
-
+            echo "Checking release and database, attempt $i"
+            if curl -fsS --max-time 10 "$SITE/health" |
+                 jq -e --arg sha "$EXPECTED_SHA" '.status == "ok" and .version == $sha' >/dev/null &&
+               curl -fsS --max-time 5 "$SITE/ready" |
+                 jq -e --arg sha "$EXPECTED_SHA" '.status == "ready" and .version == $sha' >/dev/null; then
+              echo "New version is live and MongoDB is ready."
               exit 0
-
             fi
-
             sleep 10
-
           done
-
-          echo "New version did not go live in time."
-
+          echo "Deployment did not become ready in time."
           exit 1

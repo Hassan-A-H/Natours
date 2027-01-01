@@ -18,7 +18,7 @@ function recoveryForm(reset) {
 }
 router.get('/forgot-password', recoveryForm(false));
 router.get('/reset-password', recoveryForm(true));
-router.get('/signup', viewsController.getSignUpForm);
+router.get('/signup', authController.isLoggedIn, viewsController.getSignUpForm);
 router.get('/me', authController.protect, viewsController.getAccount);
 router.post(
   '/submit-user-data',

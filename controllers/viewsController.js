@@ -35,12 +35,20 @@ exports.getTour = catchAsync(async (req, res, next) => {
 });
 
 exports.getLoginForm = catchAsync(async (req, res) => {
+  // 1) Already logged in users do not need the login form again
+  if (res.locals.user) return res.redirect('/');
+
+  // 2) Render the login form for guests
   res.status(200).render('login', {
     title: 'Log into your account'
   });
 });
 
 exports.getSignUpForm = catchAsync(async (req, res) => {
+  // 1) Already logged in users do not need the signup form again
+  if (res.locals.user) return res.redirect('/');
+
+  // 2) Render the signup form for guests
   res.status(200).render('signup', {
     title: 'Create your account'
   });

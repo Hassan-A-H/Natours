@@ -11,6 +11,18 @@ databaseTest(
     const path = '/api/v1/tours/' + first.id + '/reviews';
     const review = 'The sunrise was worth the early start.';
 
+    await t.test('the tour includes readable stops before the map loads', async () => {
+      const page = await request('/tour/' + first.slug);
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      const itinerary = html.match(/<div class="route-stops">([\s\S]*?)<\/div>/);
+      assert.ok(itinerary);
+      for (const stop of first.locations) {
+        assert.ok(itinerary[1].includes(stop.description));
+        assert.ok(itinerary[1].includes('Day ' + stop.day));
+      }
+    });
+
     await t.test(
       'missing and invalid ratings cannot change statistics',
       async () => {

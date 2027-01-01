@@ -546,6 +546,39 @@ body {
   margin-top: calc(0px - var(--section-rotate));
 }
 
+.section-map:not(.map-ready) #map {
+  visibility: hidden;
+}
+
+.map-ready .route-stops {
+  display: none;
+}
+
+.route-stops {
+  position: absolute;
+  inset: var(--section-rotate) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 1.6rem;
+  padding: 2rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 1.6rem;
+  line-height: 1.7;
+  background: #f7f7f7;
+}
+
+.route-stops ol {
+  list-style: none;
+  max-width: 100%;
+}
+
+.route-stops strong {
+  color: #26734d;
+}
+
 #map {
   position: absolute;
   top: 0;

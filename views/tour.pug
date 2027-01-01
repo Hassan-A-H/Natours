@@ -73,6 +73,17 @@ block content
 
 
   section.section-map
+    .route-stops
+      h2.heading-secondary Tour stops
+      if tour.locations.length
+        ol
+          each stop in tour.locations
+            li
+              if stop.day
+                strong= `Day ${stop.day} · `
+              = stop.description || 'Stop to be confirmed'
+      else
+        p Route details will be available soon.
     #map(data-locations=`${JSON.stringify(tour.locations)}`)
 
   section.section-reviews

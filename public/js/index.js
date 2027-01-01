@@ -14,11 +14,6 @@ const bookBtn = document.getElementById("book-tour");
 
 // Delegation
 
-if (mapbox && window.mapboxgl) {
-  const locations = JSON.parse(mapbox.dataset.locations);
-  if (locations.length) displayMap(locations);
-}
-
 if (loginForm) {
   loginForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -93,4 +88,15 @@ if (bookBtn) {
       button.textContent = label;
     }
   });
+}
+
+// Register account and booking controls before starting the optional map.
+if (mapbox && window.mapboxgl) {
+  try {
+    const locations = JSON.parse(mapbox.dataset.locations);
+    if (locations.length && window.mapboxgl.supported()) displayMap(locations);
+  } catch {
+    // WebGL context creation can still fail after the support check.
+    console.warn("Interactive map unavailable. Showing tour stops instead.");
+  }
 }

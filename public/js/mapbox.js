@@ -12,6 +12,11 @@ export const displayMap = (locations) => {
     // zoom: 9 // starting zoom
   });
 
+  // The text itinerary stays visible until the initial map has loaded.
+  map.once("load", () => {
+    map.getContainer().parentElement.classList.add("map-ready");
+  });
+
   const bounds = new mapboxgl.LngLatBounds();
 
   locations.forEach((loc) => {

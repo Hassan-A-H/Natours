@@ -91,16 +91,16 @@ flowchart TD
     Test -->|Master passes| Build[Build Docker image]
     Build --> GHCR[Publish to GHCR]
     GHCR --> Hook[Deploy SHA tag to Render]
-    Hook --> Verify[Compare health version with commit SHA]
+    Hook --> Verify[Verify release SHA and MongoDB readiness]
 ```
 
 1. **Build and publish.** The [Dockerfile](Dockerfile) embeds the commit SHA in `GIT_SHA`. The workflow publishes `ghcr.io/hassan-a-h/natours` with both the commit SHA and `latest` tags.
 2. **Deploy.** The workflow supplies the SHA-tagged image to Render through the `RENDER_DEPLOY_HOOK` GitHub Actions secret.
-3. **Verify.** The job polls [`/health`](https://natours-eehj.onrender.com/health) up to 30 times, waiting 10 seconds between attempts. It fails if the reported version never matches the commit.
+3. **Verify.** The job checks `/health` and `/ready` up to 30 times, waiting 10 seconds between attempts. Both responses must identify the deployed commit and the database ping must succeed. A failed check flags the deployment without rolling it back.
 
 For a separate deployment, store runtime secrets in Render and the deploy hook in GitHub Actions. Use a dedicated Atlas account scoped to the demo database.
 
-The [health endpoint](app.js) reports the running app version and returns `dev` by default locally. It does not check database connectivity. Open the catalogue separately to check that the app can load tour data. See [workflow runs](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml) for deployment history.
+The [health endpoint](app.js) reports the running app version and returns `dev` by default locally. The separate [readiness endpoint](controllers/readinessController.js) returns HTTP 200 after a successful MongoDB ping or HTTP 503 when disconnected, timed out or unavailable. See [workflow runs](https://github.com/Hassan-A-H/Natours/actions/workflows/ci.yml) for deployment history.
 
 ## Run locally
 
@@ -145,6 +145,7 @@ Press **Ctrl+C** to exit the log viewer. The services continue running. For a ne
 ```bash
 docker compose exec app node dev-data/data/import-dev-data.js --import
 curl -fsS http://localhost:3000/health
+curl -fsS http://localhost:3000/ready
 ```
 
 Open [the catalogue](http://localhost:3000/). The [Compose file](compose.yaml) builds from local source, sets `NODE_ENV=production` and overrides `DATABASE` with `mongodb://mongo:27017/natours`. The MongoDB 5.0 container keeps its data in a named volume. It is separate from MongoDB running on your host.
@@ -233,7 +234,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/users/me
 <details>
 <summary><strong>API routes and access rules</strong></summary>
 
-The health endpoint is at `GET /health`. All paths in this table start with `/api/v1`. Protected routes accept the `jwt` cookie or an `Authorization: Bearer <token>` header. The API rate limit is 100 requests per IP address per hour.
+Use `GET /health` for liveness and version, and `GET /ready` for MongoDB readiness. All paths in this table start with `/api/v1`. Protected routes accept the `jwt` cookie or an `Authorization: Bearer <token>` header. The API rate limit is 100 requests per IP address per hour.
 
 | Method | Path | Access |
 | --- | --- | --- |
@@ -283,6 +284,7 @@ Run `npm test` after `npm ci`. The [test suite](tests/app.test.js) starts Expres
 | Request | Expected result |
 | --- | --- |
 | `GET /health` | HTTP 200 and `status: "ok"` |
+| `GET /ready` | HTTP 503 without MongoDB, HTTP 200 with a successful ping |
 | `GET /this-route-does-not-exist` | HTTP 404 |
 | `GET /api/v1/users/me` without credentials | HTTP 401 |
 
@@ -320,7 +322,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - The public demo uses a shared account and sample data. Keep personal information out of it.
 - Checkout supports test payments only. Refunds, disputes and reconciliation of older sessions are outside the automated flow.
-- The deployment check identifies the active release. Database readiness and end-to-end booking remain separate checks.
+- A database ping checks connectivity. The catalogue, email delivery and a complete hosted test checkout still need smoke testing.
 
 ## Roadmap
 
@@ -335,7 +337,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 - [x] Verify signed Stripe webhook events and create each paid booking only once.
 - [x] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
 - [x] Align the password reset email with its route and test invalid sessions in development and production.
-- [ ] Add a database readiness check alongside the version endpoint.
+- [x] Add a database readiness check alongside the version endpoint.
 - [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
 
 ## Changelog
@@ -346,6 +348,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - [Protected signup and the public demo account](https://github.com/Hassan-A-H/Natours/pull/3).
 - Restricted review changes to authors and admins and added database-backed checks to CI.
+- Added `/ready` and made deployment verification require a successful MongoDB ping from the expected version.
 - Moved Stripe test bookings to verified webhooks and added [payment and repeat delivery tests](tests/checkout.test.js).
 - Added a password recovery form and single-use email links. Invalid sessions now return HTTP 401 in both environments.
 

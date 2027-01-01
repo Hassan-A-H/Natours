@@ -19,6 +19,8 @@ const reviewRouter = require('./routes/reviewRoutes');
 const bookingRouter = require('./routes/bookingRoutes');
 const viewRouter = require('./routes/viewRoutes');
 
+const readinessController = require('./controllers/readinessController');
+
 // Start express app
 const app = express();
 
@@ -159,6 +161,9 @@ app.get('/health', (req, res) => {
     version: process.env.GIT_SHA || 'dev'
   });
 });
+
+// Readiness is separate from liveness so a database outage is visible.
+app.get('/ready', readinessController);
 
 // 3) Routes
 

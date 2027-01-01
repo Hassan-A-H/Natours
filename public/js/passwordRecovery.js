@@ -1,4 +1,3 @@
-/* global document, window, fetch */
 
 // Handles both recovery forms: requesting a reset link
 // by email, and setting a new password from the link.

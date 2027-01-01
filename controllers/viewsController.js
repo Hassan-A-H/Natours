@@ -1,3 +1,4 @@
+const { presentTour } = require('../utils/catalogue');
 const Tour = require('../models/tourModel');
 const User = require('../models/userModel');
 const Booking = require('../models/bookingModel');
@@ -12,7 +13,7 @@ exports.getOverview = catchAsync(async (req, res) => {
 
   res.status(200).render('overview', {
     title: 'All Tours',
-    tours
+    tours: tours.map(tour => presentTour(tour))
   });
 });
 
@@ -20,7 +21,7 @@ exports.getTour = catchAsync(async (req, res, next) => {
   // 1) Get the data for the requested tour
   const tour = await Tour.findOne({ slug: req.params.slug }).populate({
     path: 'reviews',
-    fields: 'review rating user'
+    select: 'review rating user'
   });
   // 2) build template
   // 3) Render that template using tour data
@@ -30,7 +31,7 @@ exports.getTour = catchAsync(async (req, res, next) => {
 
   res.status(200).render('tour', {
     title: `${tour.name} Tour`,
-    tour
+    tour: presentTour(tour)
   });
 });
 
@@ -68,7 +69,7 @@ exports.updateUserData = catchAsync(async (req, res) => {
       email: req.body.email
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true
     }
   );
@@ -80,16 +81,16 @@ exports.updateUserData = catchAsync(async (req, res) => {
 });
 
 exports.getMyTours = catchAsync(async (req, res, next) => {
-  // 1) Find All Bookings
-  const bookings = await Booking.find({ user: req.user.id });
-
-  // 2)Find tours with returned IDs
-  const tourIds = bookings.map(booking => booking.tour);
+  // The model's find middleware also excludes removed Stripe receipts.
+  const bookings = await Booking.find({ user: req.user.id, paid: true })
+    .select('tour')
+    .lean();
+  const tourIds = bookings.map(booking => booking.tour?._id).filter(Boolean);
   const tours = await Tour.find({ _id: { $in: tourIds } });
 
   res.status(200).render('overview', {
     title: 'My Tours',
     returningFromCheckout: req.query.checkout === 'return',
-    tours
+    tours: tours.map(tour => presentTour(tour))
   });
 });

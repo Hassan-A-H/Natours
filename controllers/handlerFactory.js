@@ -19,7 +19,7 @@ exports.deleteOne = Modal =>
 exports.updateOne = Modal =>
   catchAsync(async (req, res, next) => {
     const doc = await Modal.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true
     });
 

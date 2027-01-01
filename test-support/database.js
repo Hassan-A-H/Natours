@@ -31,7 +31,6 @@ module.exports = (name, run) =>
     });
     // The app is required only after the test environment above
     // is set, because app.js reads it while loading.
-    // eslint-disable-next-line global-require
     const app = require('../app');
     const { User, Tour } = mongoose.models;
     // Never use the application's DATABASE or load config.env.
@@ -82,8 +81,6 @@ module.exports = (name, run) =>
         headers['content-type'] = 'application/json';
         body = JSON.stringify(body);
       }
-      // Node 20 provides fetch globally; the lint config predates it.
-      // eslint-disable-next-line no-undef
       return fetch(`${base}${path}`, {
         method,
         headers,

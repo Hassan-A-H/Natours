@@ -31,14 +31,12 @@ const bookingSchema = new mongoose.Schema({
 // indexed so a later retry can never recreate a booking staff removed.
 bookingSchema.index({ stripeSessionId: 1 }, { unique: true, sparse: true });
 
-bookingSchema.pre(/^find/, function(next) {
+bookingSchema.pre(/^find/, function() {
   this.where({ removedAt: { $exists: false } });
   this.populate('user').populate({
     path: 'tour',
     select: 'name'
   });
-
-  next();
 });
 
 const Booking = mongoose.model('Booking', bookingSchema);

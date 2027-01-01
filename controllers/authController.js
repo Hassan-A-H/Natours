@@ -45,6 +45,7 @@ const createSendToken = (user, statusCode, res) => {
 };
 
 exports.signup = catchAsync(async (req, res, next) => {
+  const url = appOrigin() + '/me';
   // The role is assigned by the server (schema default 'user'),
   // never taken from the request, so nobody can sign up as admin
   const newUser = await User.create({
@@ -54,8 +55,6 @@ exports.signup = catchAsync(async (req, res, next) => {
     passwordConfirm: req.body.passwordConfirm
     // passwordChangedAt: req.body.passwordChangedAt
   });
-
-  const url = `${req.protocol}://${req.get('host')}/me`;
 
   await new Email(newUser, url).sendWelcomeEmail();
   createSendToken(newUser, 201, res);
@@ -172,7 +171,7 @@ exports.isLoggedIn = async (req, res, next) => {
       // There is a logged in user
       res.locals.user = currentUser;
       return next();
-    } catch (err) {
+    } catch {
       return next();
     }
   }
@@ -260,7 +259,7 @@ exports.forgotpassword = catchAsync(async (req, res, next) => {
       user,
       `${origin}/reset-password#${resetToken}`
     ).sendPasswordReset();
-  } catch (err) {
+  } catch {
     // If sending fails, remove the token again, but only
     // the exact token this request created, so a newer
     // reset request is never invalidated by our cleanup.

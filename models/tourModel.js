@@ -137,56 +137,17 @@ tourSchema.virtual('reviews', {
   localField: '_id'
 });
 
-// DOCUMENT MEDDLEWARE: run before .save method & .create method
-tourSchema.pre('save', function(next) {
+tourSchema.pre('save', function() {
   this.slug = slugify(this.name, { lower: true });
-  next();
 });
 
-// tourSchema.pre('save', async function(next) {
-//   const guidesPromises = this.guides.map(async id => await User.findById(id));
-//   this.guides = await Promise.all(guidesPromises);
-
-//   next();
-// });
-
-// tourSchema.pre('save', function(next) {
-//   console.log('Will save the document...');
-//   next();
-// });
-
-// tourSchema.post('save', function(doc, next) {
-//   console.log(doc);
-//   next();
-// });
-
-// QUERY MIDDLEWARE
-tourSchema.pre(/^find/, function(next) {
-  this.find({ secretTour: { $ne: true } });
-  this.start = Date.now();
-  next();
-});
-
-tourSchema.pre(/^find/, function(next) {
+tourSchema.pre(/^find/, function() {
+  this.where({ secretTour: { $ne: true } });
   this.populate({
     path: 'guides',
     select: '-__v -passwordChangedAt'
   });
-  next();
 });
-
-// tourSchema.post('find', function(docs, next) {
-//   console.log(`Query took ${Date.now() - this.start} milliseconds`);
-//   // console.log(docs);
-//   next();
-// });
-
-// AGGREGATION MIDDLEWARE
-// tourSchema.pre('aggregate', function(next) {
-//   this.pipeline().unshift({ $match: { secretTour: { $ne: true } } });
-//   console.log(this.pipeline());
-//   next();
-// });
 
 const Tour = mongoose.model('Tour', tourSchema);
 

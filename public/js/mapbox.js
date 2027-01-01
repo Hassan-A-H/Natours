@@ -1,4 +1,3 @@
-/* eslint-disable*/
 
 export const displayMap = (locations) => {
   mapboxgl.accessToken =
@@ -33,7 +32,7 @@ export const displayMap = (locations) => {
       offset: 30,
     })
       .setLngLat(loc.coordinates)
-      .setHTML(`<p>Day ${loc.day}: ${loc.description}</p>`)
+      .setText(`Day ${loc.day}: ${loc.description}`)
       .addTo(map);
 
     // Extends map bounds to include current location
@@ -41,11 +40,7 @@ export const displayMap = (locations) => {
   });
 
   map.fitBounds(bounds, {
-    padding: {
-      top: 200,
-      bottom: 150,
-      left: 100,
-      right: 100,
-    },
+    padding: window.innerWidth < 640 ? 45 : { top: 150, bottom: 120, left: 90, right: 90 },
+    maxZoom: 12,
   });
 };

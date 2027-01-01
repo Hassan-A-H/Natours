@@ -5,17 +5,16 @@ const databaseTest = require('../test-support/database');
 
 databaseTest(
   'Public demo and ordinary accounts',
-  async ({ t, user, request, User }) => {
+  async ({ t, base, user, request, User }) => {
     const demo = await user('Demo', 'user', 'demo@natours.dev');
     const root = '/api/v1/users/';
     const original = await User.findById(demo.id).select('+password');
     const email = 'personal@example.com';
     const password = 'local-test-password';
-    const welcome = t.mock.method(
-      Email.prototype,
-      'sendWelcomeEmail',
-      async () => {}
-    );
+    const sent = [];
+    t.mock.method(Email.prototype, 'newTransport', () => ({
+      sendMail: async mail => sent.push(mail)
+    }));
     const recovery = t.mock.method(
       Email.prototype,
       'sendPasswordReset',
@@ -96,7 +95,10 @@ databaseTest(
           role: 'admin'
         });
         assert.equal(response.status, 201);
-        assert.equal(welcome.mock.callCount(), 1);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].to, email);
+        assert.ok(sent[0].text.includes(`${base}/me`));
+        assert.ok(sent[0].html.includes(`href="${base}/me"`));
         const personal = await User.findOne({ email });
         assert.equal(personal.role, 'user');
         assert.equal((await profileForm(personal)).status, 200);

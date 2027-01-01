@@ -110,7 +110,7 @@ exports.updateReview = catchAsync(async (req, res, next) => {
   const review = await Review.findOneAndUpdate(
     reviewFilter(req, true),
     { $set: req.body },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   sendReview(res, review);

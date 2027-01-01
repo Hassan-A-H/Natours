@@ -244,9 +244,9 @@ Use `GET /health` for liveness and version, and `GET /ready` for MongoDB readine
 | PATCH | `/users/resetpassword` or `/users/resetpassword/:token` | Send `password` and `passwordConfirm` with a valid `token` in the body or legacy path. |
 | GET | `/users/logout` | Public, signs the user out |
 | GET | `/users/me`, `/reviews`, `/reviews/:id`, `/tours/:tourId/reviews` | Signed in |
-| PATCH | `/users/updateMe`, `/users/updateMyPassword` | Signed in |
-| DELETE | `/users/deleteMe` | Signed in, deactivates the account |
-| POST | `/tours/:tourId/reviews` or `/reviews` | User |
+| PATCH | `/users/updateMe`, `/users/updateMyPassword` | Signed in with a personal account |
+| DELETE | `/users/deleteMe` | Signed in with a personal account, deactivates the account |
+| POST | `/tours/:tourId/reviews` or `/reviews` | User. Supply `tour` on the direct route. The session determines the author. |
 | PATCH, DELETE | `/reviews/:id` or `/tours/:tourId/reviews/:id` | Author or admin. Edit only `review` and `rating`. A missing or unauthorized review returns 404. |
 | GET | `/bookings/checkout-session/:tourId` | Signed in |
 | GET | `/tours/monthly-plan/:year` | Guide, lead guide or admin |
@@ -279,7 +279,7 @@ The Docker build copies the browser bundle from the working tree. After changing
 
 ### Automated tests
 
-Run `npm test` after `npm ci`. The [test suite](tests/app.test.js) starts Express on a temporary port without connecting to MongoDB.
+Run `npm test` after `npm ci`. The [smoke suite](tests/app.test.js) starts Express on a temporary port without connecting to MongoDB.
 
 | Request | Expected result |
 | --- | --- |
@@ -288,7 +288,15 @@ Run `npm test` after `npm ci`. The [test suite](tests/app.test.js) starts Expres
 | `GET /this-route-does-not-exist` | HTTP 404 |
 | `GET /api/v1/users/me` without credentials | HTTP 401 |
 
-[Authentication tests](tests/auth.test.js) check server-assigned roles and the shared account restrictions. [Review tests](tests/reviews.test.js) cover two users, admin moderation, nested routes and rating updates.
+[Authentication unit tests](tests/auth.test.js) check signup and demo rules without a database. Integration tests exercise Express routes with temporary data.
+
+| Test file | What it verifies |
+| --- | --- |
+| [Demo account](tests/demo.test.js) | Signup saves the ordinary role. The shared account cannot change its profile through the form or API, reset its password or deactivate itself. Personal profile edits work. |
+| [Reviews](tests/reviews.test.js) | Two users, administrator moderation, direct and nested routes, unique reviews and rating updates. |
+| [Recovery](tests/recovery.test.js) | Email link and page, single-use token, expired links, password login and invalid sessions. The transport captures email in memory. |
+| [Checkout](tests/checkout.test.js) | Signed test events, incorrect amounts, retries, concurrent deliveries, delayed payment and staff removal. The suite makes no Stripe API calls. |
+| [Readiness](tests/readiness.test.js) | A successful ping, a failing ping, a stalled connection and recovery. |
 
 GitHub Actions starts MongoDB 7 for the integration tests. For the same checks locally, use a disposable MongoDB instance on a free port.
 
@@ -315,6 +323,9 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 | --- | --- |
 | Server exits while reading `DATABASE` | Run from the repository root and check the filename `config.env` and the `DATABASE` entry. |
 | Empty catalogue | Confirm the importer and server use the same database. Look for an import error before running it again. |
+| Password reset email is missing | Use a personal test account and verify the sender, transport and `APP_URL`. Check the server logs for delivery errors. |
+| Test checkout returns 503 | Check the [Stripe setup](#stripe-test-checkout) and the configured public origin. |
+| Deployment shows the new commit but fails verification | Check `/ready` and the server's MongoDB connectivity. |
 | Signup reports an email error | The account may already exist because it is saved before email delivery. Check the SMTP settings, restart the app and try logging in. |
 | Browser still shows old behaviour | Rebuild the bundle and reload the page. Edit source modules in `public/js/` instead of editing `bundle.js` directly. |
 
@@ -330,14 +341,17 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 - [x] Assign ordinary user roles on the server during signup and test the rule.
 - [x] Protect the shared account from profile changes, password resets and deactivation.
+- [x] Exercise the HTML profile form and API with demo and personal accounts in CI.
 - [x] Enforce review ownership for edits and deletions, with explicit administrator permissions.
 
-### Before accepting real bookings
+### Payment, recovery and deployment checks
 
 - [x] Verify signed Stripe webhook events and create each paid booking only once.
 - [x] Expand automated coverage for authorization, ratings, payment confirmation and repeated events.
 - [x] Align the password reset email with its route and test invalid sessions in development and production.
 - [x] Add a database readiness check alongside the version endpoint.
+### Next maintenance work
+
 - [ ] Upgrade Node.js, the Compose database image and Parcel, then repeat setup and browser checks.
 
 ## Changelog
@@ -346,7 +360,7 @@ After a change, run the [API examples](#try-the-api) and check the affected flow
 
 ### 2026-12-28
 
-- [Protected signup and the public demo account](https://github.com/Hassan-A-H/Natours/pull/3).
+- [Closed demo account gaps in profile updates and password recovery](https://github.com/Hassan-A-H/Natours/pull/3). Added permanent HTTP regression tests for signup, demo restrictions and personal profile edits.
 - Restricted review changes to authors and admins and added database-backed checks to CI.
 - Added `/ready` and made deployment verification require a successful MongoDB ping from the expected version.
 - Moved Stripe test bookings to verified webhooks and added [payment and repeat delivery tests](tests/checkout.test.js).
